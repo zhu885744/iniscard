@@ -404,9 +404,8 @@ let isLoggingOut = false
 
 const handleLogout = async () => {
   if (isLoggingOut) return
-  
   isLoggingOut = true
-  
+
   try {
     const TOKEN_NAME = getSync('token_name') || 'INIS_LOGIN_TOKEN'
     cache.del('user-info')
@@ -418,9 +417,15 @@ const handleLogout = async () => {
       console.error('登出接口调用失败：', err)
     }
     
-    setTimeout(() => {
-      window.location.href = '/login'
-    }, 1500)
+    // 只在当前页面需要登录时才跳转到登录页
+    // 如果当前页面不需要登录，清空登录状态即可，不需要强制跳转
+    const router = await import('@/router')
+    const currentRoute = router.default.currentRoute.value
+    if (currentRoute.meta?.requiresAuth) {
+      setTimeout(() => {
+        window.location.href = '/login'
+      }, 1500)
+    }
   } finally {
     setTimeout(() => {
       isLoggingOut = false

@@ -56,6 +56,12 @@ const routes = [
   },
   // ========== 用户相关路由 ==========
   {
+    path: '/messages',
+    name: '消息中心',
+    component: () => import('@/views/index/pages/messages.vue'),
+    meta: { title: '消息中心', requiresAuth: true }
+  },
+  {
     path: '/user',
     name: '用户设置',
     component: () => import('@/views/index/pages/user.vue'),

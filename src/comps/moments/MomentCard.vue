@@ -44,9 +44,10 @@
       <!-- 图片网格 -->
       <div v-if="moment.images && moment.images.length > 0" class="moment-images-container">
         <div :class="gridClass" class="moment-images-grid">
-          <div
+          <a
             v-for="(img, index) in displayImages"
             :key="index"
+            :href="img"
             :data-fancybox="fancyboxGroupKey"
             :data-caption="`${index + 1}/${moment.images.length}`"
             class="moment-img-item"
@@ -57,7 +58,7 @@
               loading="lazy"
               alt="moment-image"
             />
-          </div>
+          </a>
         </div>
       </div>
 
@@ -90,7 +91,7 @@
           @click="handleLike"
         >
           <i :class="['bi', likeStatus ? 'bi-heart-fill' : 'bi-heart']"></i>
-          <span>{{ moment.likes || 0 }}</span>
+          <span>{{ likeCount || 0 }}</span>
         </button>
         <button
           type="button"
@@ -101,7 +102,7 @@
           @click="handleCollect"
         >
           <i :class="['bi', collectStatus ? 'bi-star-fill' : 'bi-star']"></i>
-          <span>{{ moment.favorites || 0 }}</span>
+          <span>{{ collectCount || 0 }}</span>
         </button>
         <button
           type="button"
@@ -120,7 +121,7 @@
       >
         <div class="d-flex align-items-center gap-1">
           <span class="text-sm"><i class="bi bi-heart-fill text-red-500"></i></span>
-          <span class="text-muted text-xs">{{ moment.likes }} 人觉得很赞</span>
+          <span class="text-muted text-xs">{{ likeCount }} 人觉得很赞</span>
         </div>
       </div>
 
@@ -152,6 +153,14 @@ const props = defineProps({
   collectStatus: {
     type: Boolean,
     default: false
+  },
+  likeCount: {
+    type: Number,
+    default: 0
+  },
+  collectCount: {
+    type: Number,
+    default: 0
   },
   isOwner: {
     type: Boolean,

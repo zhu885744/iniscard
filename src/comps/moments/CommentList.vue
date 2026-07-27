@@ -226,9 +226,10 @@ const DEFAULT_AVATAR = '/static/avatar.png'
 const API = {
   commentList: '/api/moments/comment',
   commentCreate: '/api/comment/create',
-  likeToggle: '/api/exp/like',
-  likeOne: '/api/exp/one',
-  likeCount: '/api/exp/count'
+  like: '/api/user-likes/like',
+  unlike: '/api/user-likes/unlike',
+  isLiked: '/api/user-likes/is-liked',
+  likeCount: '/api/user-likes/count'
 }
 
 const props = defineProps({
@@ -328,11 +329,16 @@ const buildCommentTree = (rawList) => {
   const replyList = []
   const tree = []
 
-  // 第一轮：分离根评论（pid=0）与回复
+  // 统一 ID 类型为字符串，避免 Map key 匹配失败
+  const sid = (v) => String(v)
+  // 判断是否为根评论（pid 为 0、"0"、null、undefined 或空）
+  const isRoot = (pid) => !pid || sid(pid) === '0'
+
+  // 第一轮：分离根评论与回复
   rawList.forEach(item => {
     const row = { ...item, replies: [], replyToAuthor: null }
-    if (!row.pid) {
-      rootMap.set(row.id, row)
+    if (isRoot(row.pid)) {
+      rootMap.set(sid(row.id), row)
       tree.push(row)
     } else {
       replyList.push(row)
@@ -341,20 +347,20 @@ const buildCommentTree = (rawList) => {
 
   // 第二轮：回复挂载到根评论
   replyList.forEach(reply => {
-    const parent = rawList.find(r => r.id === reply.pid)
+    const parent = rawList.find(r => sid(r.id) === sid(reply.pid))
     if (parent?.result?.author) {
       reply.replyToAuthor = parent.result.author
     }
     // 找到这条回复所属的一级根评论
-    let root = rootMap.get(reply.pid)
+    let root = rootMap.get(sid(reply.pid))
     if (!root) {
       // 回复的父是回复，向上追溯一级根评论
       let pId = reply.pid
-      while (pId) {
-        const pItem = rawList.find(r => r.id === pId)
+      while (pId && !isRoot(pId)) {
+        const pItem = rawList.find(r => sid(r.id) === sid(pId))
         if (!pItem) break
-        if (!pItem.pid) {
-          root = rootMap.get(pItem.id)
+        if (isRoot(pItem.pid)) {
+          root = rootMap.get(sid(pItem.id))
           break
         }
         pId = pItem.pid
@@ -369,30 +375,24 @@ const buildCommentTree = (rawList) => {
 
 // ====================== 点赞状态加载 ======================
 const loadLikeStatus = async (commentIds) => {
-  if (!isLogin() || !commentIds.length) return
-  const userId = String(store.login.user.id)
+  if (!commentIds.length) return
 
-  // 批量循环优化，你有条件可以改成后端提供批量接口，大幅减少请求
   const tasks = commentIds.map(async (id) => {
     try {
-      const statusWhere = JSON.stringify({
-        uid: userId, bind_id: id, type: 'like', bind_type: 'comment', state: 1
+      const res = await request.get(API.isLiked, {
+        target_type: 'comment',
+        target_id: id
       })
-      const countWhere = JSON.stringify({
-        bind_id: id, type: 'like', bind_type: 'comment', state: 1
-      })
-      const [statusRes, countRes] = await Promise.all([
-        request.get(API.likeOne, { where: statusWhere }),
-        request.get(API.likeCount, { where: countWhere })
-      ])
-      commentLikeStatus[id] = statusRes.code === 200 && !!statusRes.data
-      commentLikeCounts[id] = countRes.code === 200 ? (countRes.data || 0) : 0
+      if (res.code === 200) {
+        commentLikeStatus[id] = !!res.data?.is_liked
+        commentLikeCounts[id] = Number(res.data?.count) || 0
+      }
     } catch {
       commentLikeStatus[id] = false
       commentLikeCounts[id] = 0
     }
   })
-  await Promise.all(tasks)
+  await Promise.allSettled(tasks)
 }
 
 // ====================== 加载评论 ======================
@@ -518,35 +518,30 @@ const handleCommentLike = async (comment) => {
 
   const currentStatus = !!commentLikeStatus[cid]
   const newStatus = !currentStatus
-  const userId = String(store.login.user.id)
+  const currentCount = getLikeCount(cid)
+  const newCount = Math.max(0, currentCount + (newStatus ? 1 : -1))
 
   // 乐观更新
   commentLikeStatus[cid] = newStatus
-  commentLikeCounts[cid] = Math.max(0, getLikeCount(cid) + (newStatus ? 1 : -1))
+  commentLikeCounts[cid] = newCount
   likeLoadingIds.value.add(cid)
 
   try {
-    const { code, msg } = await request.post(API.likeToggle, {
-      bind_type: 'comment',
-      bind_id: cid,
-      state: currentStatus ? 0 : 1,
-      uid: userId,
-      description: '评论点赞'
+    const apiPath = newStatus ? API.like : API.unlike
+    const { code, msg } = await (newStatus ? request.post : request.put)(apiPath, {
+      target_type: 'comment',
+      target_id: cid
     })
     if (code === 200) {
       toast.success(newStatus ? '点赞成功' : '取消点赞成功')
-    } else if (code === 202) {
-      // 已点赞，回滚状态
-      commentLikeStatus[cid] = currentStatus
-      commentLikeCounts[cid] = Math.max(0, getLikeCount(cid) + (currentStatus ? 1 : -1))
-      toast.warning(msg || '已经点过赞啦！')
     } else {
-      throw new Error(msg || '操作失败')
+      commentLikeStatus[cid] = currentStatus
+      commentLikeCounts[cid] = currentCount
+      toast.error(msg || '操作失败')
     }
   } catch (err) {
-    // 异常回滚
     commentLikeStatus[cid] = currentStatus
-    commentLikeCounts[cid] = Math.max(0, getLikeCount(cid) + (currentStatus ? 1 : -1))
+    commentLikeCounts[cid] = currentCount
     toast.error(err.message || '操作失败，请稍后重试')
   } finally {
     likeLoadingIds.value.delete(cid)

@@ -442,7 +442,7 @@ const handlePublishComment = async (data) => {
     if (res.code === 200) {
       // 清除评论缓存
       const articleId = articleInfo.value.id
-      cache.delMultiple([`article_comments_${articleId}_1`, `article_comments_${articleId}_${currentPage.value}`])
+      cache.delMultiple([`article_comments_${articleId}_1_${pageSize.value}`, `article_comments_${articleId}_${currentPage.value}_${pageSize.value}`])
       // 重新获取评论列表
 await getComments(articleInfo.value.id, currentPage.value)
       // 显示成功提示
@@ -470,7 +470,7 @@ const handleReplyComment = async (data) => {
     if (res.code === 200) {
       // 清除评论缓存
       const articleId = articleInfo.value.id
-      cache.delMultiple([`article_comments_${articleId}_1`, `article_comments_${articleId}_${currentPage.value}`])
+      cache.delMultiple([`article_comments_${articleId}_1_${pageSize.value}`, `article_comments_${articleId}_${currentPage.value}_${pageSize.value}`])
       // 重新获取评论列表
 await getComments(articleInfo.value.id, currentPage.value)
       // 显示成功提示
@@ -564,42 +564,31 @@ const handleLike = async () => {
     if (!articleId) return
 
     const currentState = !!isLiked.value
-    const userId = commStore.login.user.id
+    const newState = !currentState
+    const currentCount = likeCount.value
 
-    const res = await request.post('/api/exp/like', {
-      bind_id: articleId,
-      bind_type: 'article',
-      state: currentState ? 0 : 1,
-      description: '文章点赞',
-      uid: userId
+    // 乐观更新
+    isLiked.value = newState
+    likeCount.value = newState ? currentCount + 1 : Math.max(0, currentCount - 1)
+    clearUserActionsCache(articleId)
+    setCachedUserAction(articleId, 'isLiked', newState)
+
+    const apiPath = currentState ? '/api/user-likes/unlike' : '/api/user-likes/like'
+    const res = await (currentState ? request.put : request.post)(apiPath, {
+      target_type: 'article',
+      target_id: articleId
     })
 
     if (res.code === 200) {
-      const newState = !currentState
-      isLiked.value = newState
-      likeCount.value = newState ? likeCount.value + 1 : Math.max(0, likeCount.value - 1)
-      
-      clearUserActionsCache(articleId)
-      setCachedUserAction(articleId, 'isLiked', newState)
-      
-      if (articleInfo.value.result && userId) {
-        if (!articleInfo.value.result.like) {
-          articleInfo.value.result.like = []
-        }
-        if (newState) {
-          if (!articleInfo.value.result.like.includes(userId)) {
-            articleInfo.value.result.like.push(userId)
-          }
-        } else {
-          articleInfo.value.result.like = articleInfo.value.result.like.filter(id => id !== userId)
-        }
-      }
-      
       toast.success(newState ? '点赞成功！' : '取消点赞成功！')
     } else {
+      isLiked.value = currentState
+      likeCount.value = currentCount
       toast.error(res.msg || '操作失败')
     }
   } catch (error) {
+    isLiked.value = !isLiked.value
+    likeCount.value = isLiked.value ? likeCount.value + 1 : Math.max(0, likeCount.value - 1)
     toast.error('网络异常，操作失败')
   }
 }
@@ -645,110 +634,98 @@ const handleCollect = async () => {
     if (!articleId) return
 
     const currentState = !!isCollected.value
-    const userId = commStore.login.user.id
+    const newState = !currentState
+    const currentCount = collectCount.value
 
-    const res = await request.post('/api/exp/collect', {
-      bind_id: articleId,
-      bind_type: 'article',
-      state: currentState ? 0 : 1,
-      description: '文章收藏',
-      uid: userId
+    isCollected.value = newState
+    collectCount.value = newState ? currentCount + 1 : Math.max(0, currentCount - 1)
+    clearUserActionsCache(articleId)
+    setCachedUserAction(articleId, 'isCollected', newState)
+
+    const apiPath = currentState ? '/api/user-collects/uncollect' : '/api/user-collects/collect'
+    const res = await (currentState ? request.put : request.post)(apiPath, {
+      target_type: 'article',
+      target_id: articleId
     })
 
     if (res.code === 200) {
-      const newState = !currentState
-      isCollected.value = newState
-      collectCount.value = newState ? collectCount.value + 1 : Math.max(0, collectCount.value - 1)
-      
-      clearUserActionsCache(articleId)
-      setCachedUserAction(articleId, 'isCollected', newState)
-      
-      if (articleInfo.value.result && userId) {
-        if (!articleInfo.value.result.collect) {
-          articleInfo.value.result.collect = []
-        }
-        if (newState) {
-          if (!articleInfo.value.result.collect.includes(userId)) {
-            articleInfo.value.result.collect.push(userId)
-          }
-        } else {
-          articleInfo.value.result.collect = articleInfo.value.result.collect.filter(id => id !== userId)
-        }
-      }
-      
       toast.success(newState ? '收藏成功！' : '取消收藏成功！')
     } else {
+      isCollected.value = currentState
+      collectCount.value = currentCount
       toast.error(res.msg || '操作失败')
     }
   } catch (error) {
+    isCollected.value = !isCollected.value
+    collectCount.value = isCollected.value ? collectCount.value + 1 : Math.max(0, collectCount.value - 1)
     toast.error('网络异常，操作失败')
   }
 }
 
 const initArticleActions = () => {
-  likeCount.value = articleInfo.value.result?.like?.length || 0
+  // 使用文章详情接口返回的计数，如果没有则使用新 API 获取
+  likeCount.value = articleInfo.value.result?.like?.length || articleInfo.value.likes || 0
   shareCount.value = articleInfo.value.result?.share?.length || 0
-  collectCount.value = articleInfo.value.result?.collect?.length || 0
+  collectCount.value = articleInfo.value.result?.collect?.length || articleInfo.value.favorites || 0
   
   checkUserActions()
 }
 
 const checkUserActions = async () => {
+  const articleId = articleInfo.value.id
+  if (!articleId) return
+  
+  const cachedLiked = getCachedUserAction(articleId, 'isLiked')
+  const cachedCollected = getCachedUserAction(articleId, 'isCollected')
+  
+  // 如果两个缓存都有效，直接使用缓存值
+  if (cachedLiked !== null && cachedCollected !== null) {
+    isLiked.value = cachedLiked
+    isCollected.value = cachedCollected
+  }
+  
   try {
-    const articleId = articleInfo.value.id
-    if (!articleId) return
-    
-    if (!isLogin.value) {
-      isLiked.value = false
-      isCollected.value = false
-      return
-    }
-    
-    const userId = commStore.login.user.id
-    if (!userId) {
-      isLiked.value = false
-      isCollected.value = false
-      return
-    }
-    
-    const cachedLiked = getCachedUserAction(articleId, 'isLiked')
-    const cachedCollected = getCachedUserAction(articleId, 'isCollected')
-    
-    if (cachedLiked !== null && cachedCollected !== null) {
-      isLiked.value = cachedLiked
-      isCollected.value = cachedCollected
-      return
-    }
-    
     const [likeRes, collectRes] = await Promise.all([
-      request.get('/api/exp/one', {
-        where: JSON.stringify({
-          uid: String(userId),
-          type: 'like',
-          bind_id: articleId,
-          bind_type: 'article',
-          state: 1
-        })
+      request.get('/api/user-likes/is-liked', {
+        target_type: 'article',
+        target_id: articleId
       }),
-      request.get('/api/exp/one', {
-        where: JSON.stringify({
-          uid: String(userId),
-          type: 'collect',
-          bind_id: articleId,
-          bind_type: 'article',
-          state: 1
-        })
+      request.get('/api/user-collects/is-collected', {
+        target_type: 'article',
+        target_id: articleId
       })
     ])
     
-    isLiked.value = !!likeRes.data && likeRes.data.state === 1
-    isCollected.value = !!collectRes.data && collectRes.data.state === 1
+    if (likeRes.code === 200) {
+      isLiked.value = !!likeRes.data?.is_liked
+      if (likeRes.data?.count !== undefined) {
+        likeCount.value = likeRes.data.count
+      }
+    } else if (cachedLiked !== null) {
+      isLiked.value = cachedLiked
+    } else if (!isLogin.value) {
+      isLiked.value = false
+    }
+    
+    if (collectRes.code === 200) {
+      isCollected.value = !!collectRes.data?.is_collected
+      if (collectRes.data?.count !== undefined) {
+        collectCount.value = collectRes.data.count
+      }
+    } else if (cachedCollected !== null) {
+      isCollected.value = cachedCollected
+    } else if (!isLogin.value) {
+      isCollected.value = false
+    }
     
     setCachedUserAction(articleId, 'isLiked', isLiked.value)
     setCachedUserAction(articleId, 'isCollected', isCollected.value)
   } catch (error) {
-    isLiked.value = false
-    isCollected.value = false
+    if (cachedLiked !== null) isLiked.value = cachedLiked
+    if (cachedCollected !== null) isCollected.value = cachedCollected
+    if (!(error?.code === 401 && !isLogin.value)) {
+      console.error('获取文章操作状态失败:', error)
+    }
   }
 }
 

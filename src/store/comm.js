@@ -78,7 +78,8 @@ const checkToken = async (state = {}) => {
             state.login.finish = true
         }
     } finally {
-        // 重置标志位        checkingToken = false
+        // 重置标志位
+        checkingToken = false
         checkTokenPromise = null
     }
     })()

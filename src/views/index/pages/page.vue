@@ -1150,9 +1150,10 @@ const handlePublishComment = async (data) => {
     
     if (res.code === 200) {
       const pageId = pageInfo.value.id
+      const cachePrefix = isLinksPage ? 'links_comments' : 'page_comments'
       const cacheKeys = [
-        `page_comments_${pageId}_1_10`,
-        `page_comments_${pageId}_${currentPage.value}_${pageSize.value}`
+        `${cachePrefix}_${pageId}_1_${pageSize.value}`,
+        `${cachePrefix}_${pageId}_${currentPage.value}_${pageSize.value}`
       ]
       
       cache.delMultiple(cacheKeys)
@@ -1184,13 +1185,20 @@ const handleReplyComment = async (data) => {
     
     if (res.code === 200) {
       const pageId = pageInfo.value.id
+      const currentKey = (props.pageKey || route.params.key || '').trim()
+      const isLinksPage = currentKey === 'links'
+      const cachePrefix = isLinksPage ? 'links_comments' : 'page_comments'
       const cacheKeys = [
-        `page_comments_${pageId}_1_10`,
-        `page_comments_${pageId}_${currentPage.value}_${pageSize.value}`
+        `${cachePrefix}_${pageId}_1_${pageSize.value}`,
+        `${cachePrefix}_${pageId}_${currentPage.value}_${pageSize.value}`
       ]
       
       cache.delMultiple(cacheKeys)
-      await getComments(pageInfo.value.id, currentPage.value, pageSize.value)
+      if (isLinksPage) {
+        await getLinksComments(currentPage.value, pageSize.value)
+      } else {
+        await getComments(pageInfo.value.id, currentPage.value, pageSize.value)
+      }
       toast.success('回复发布成功！')
     } else {
       toast.error(res.msg || '回复发布失败')

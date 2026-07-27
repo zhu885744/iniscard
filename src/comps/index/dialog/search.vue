@@ -8,14 +8,17 @@
     >
       <div class="search-modal-container">
         <div class="search-modal-content">
-          <!-- 关闭按钮 -->
-          <button
-            class="search-modal-close"
-            @click="hide"
-            aria-label="关闭"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
+          <!-- 头部区域 -->
+          <div class="search-modal-header">
+            <h3 class="search-modal-title">搜索</h3>
+            <button
+              class="search-modal-close"
+              @click="hide"
+              aria-label="关闭"
+            >
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
 
           <!-- 搜索输入区域 -->
           <div class="search-input-wrapper">
@@ -118,18 +121,15 @@
                   </div>
                   <div class="result-content">
                     <div class="result-header">
-                      <span class="result-title" v-html="highlightKeyword(getResultTitle(result))"></span>
+                      <span class="result-title" v-html="getResultTitle(result)"></span>
                       <span class="result-type" :class="`result-type-${result.type}`">
                         {{ getResultTypeName(result.type) }}
                       </span>
                     </div>
-                    <p v-if="result.type === 'users' && result.description" class="result-desc">
-                      {{ result.description }}
-                    </p>
-                    <p v-else-if="result.type === 'links' && result.description" class="result-desc">
-                      {{ result.description }}
-                    </p>
-                    <p v-else-if="result.abstract" class="result-desc" v-html="highlightKeyword(result.abstract)"></p>
+                    <p v-if="result.type === 'users' && result.description" class="result-desc" v-html="result.description"></p>
+                    <p v-else-if="result.type === 'links' && result.description" class="result-desc" v-html="result.description"></p>
+                    <p v-else-if="result.type === 'moments' && result.content" class="result-desc" v-html="truncateWithHighlight(result.content, 80)"></p>
+                    <p v-else-if="result.abstract" class="result-desc" v-html="truncateWithHighlight(result.abstract, 100)"></p>
                   </div>
                   <div class="result-arrow">
                     <i class="bi bi-chevron-right"></i>
@@ -566,17 +566,58 @@ const getResultTitle = (result) => {
     return result.nickname || result.name || result.title || '未知'
   }
   if (result.type === 'moments') {
-    return result.content ? result.content.substring(0, 20) + (result.content.length > 20 ? '...' : '') : '动态'
+    return truncateWithHighlight(result.content, 20) || '动态'
   }
   return result.title || result.name || '未知'
 }
 
-const highlightKeyword = (text) => {
-  if (!text || !searchQuery.value) return text
-  const keyword = searchQuery.value.trim()
-  const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const regex = new RegExp(`(${escapedKeyword})`, 'gi')
-  return text.replace(regex, '<span class="highlight">$1</span>')
+// 处理带<mark>标签的文本截断，保留高亮标签
+const truncateWithHighlight = (text, maxLength = 100) => {
+  if (!text) return ''
+  
+  // 移除标签计算纯文本长度
+  const plainText = text.replace(/<[^>]*>/g, '')
+  
+  if (plainText.length <= maxLength) {
+    return text
+  }
+  
+  // 计算需要保留的字符数（包含标签）
+  let charCount = 0
+  let result = ''
+  let tagOpen = 0
+  let i = 0
+  
+  while (i < text.length && charCount < maxLength) {
+    if (text[i] === '<') {
+      // 找到标签结束位置
+      const tagEnd = text.indexOf('>', i)
+      if (tagEnd !== -1) {
+        result += text.substring(i, tagEnd + 1)
+        // 统计未闭合标签
+        const tag = text.substring(i, tagEnd + 1)
+        if (!tag.startsWith('</')) {
+          tagOpen++
+        } else {
+          tagOpen--
+        }
+        i = tagEnd + 1
+        continue
+      }
+    }
+    
+    result += text[i]
+    charCount++
+    i++
+  }
+  
+  // 闭合未闭合的标签
+  for (let j = 0; j < tagOpen; j++) {
+    result += '</mark>'
+  }
+  
+  result += '...'
+  return result
 }
 
 const navigateToResult = (result) => {
@@ -675,10 +716,23 @@ defineExpose({ show, hide })
   max-height: 75vh;
 }
 
+/* 头部区域 */
+.search-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.search-modal-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--bs-body-color);
+  margin: 0;
+}
+
 .search-modal-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -691,7 +745,6 @@ defineExpose({ show, hide })
   align-items: center;
   justify-content: center;
   transition: all 0.2s;
-  z-index: 1;
 }
 
 .search-modal-close:hover {
@@ -700,7 +753,7 @@ defineExpose({ show, hide })
 }
 
 .search-input-wrapper {
-  padding: 20px 24px 16px;
+  padding: 16px 24px;
   position: relative;
 }
 
@@ -997,7 +1050,8 @@ defineExpose({ show, hide })
   opacity: 1;
 }
 
-.highlight {
+.highlight,
+.result-content mark {
   background-color: rgba(250, 204, 21, 0.4);
   color: var(--bs-body-color);
   padding: 1px 3px;
@@ -1128,8 +1182,16 @@ kbd {
     border-radius: 12px;
   }
 
+  .search-modal-header {
+    padding: 12px 16px;
+  }
+
+  .search-modal-title {
+    font-size: 1rem;
+  }
+
   .search-input-wrapper {
-    padding: 16px 16px 12px;
+    padding: 12px 16px;
   }
 
   .search-content {
@@ -1165,7 +1227,8 @@ kbd {
     background: var(--bs-primary) !important;
   }
 
-  .highlight {
+  .highlight,
+  .result-content mark {
     background-color: rgba(250, 204, 21, 0.25);
   }
 }

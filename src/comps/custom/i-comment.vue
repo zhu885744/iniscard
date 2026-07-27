@@ -156,7 +156,7 @@
                   v-model="replyInput"
                   class="form-control border border-secondary-subtle bg-body mb-2" 
                   rows="2" 
-                  placeholder="回复评论..."
+                  :placeholder="replyTarget ? `回复 ${replyTarget.nickname}...` : '回复评论...'"
                   :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
                   :maxlength="maxCommentLength"
                 ></textarea>
@@ -258,7 +258,7 @@
                             v-model="replyInput"
                             class="form-control border border-secondary-subtle bg-body mb-2" 
                             rows="2" 
-                            placeholder="回复评论..."
+                            :placeholder="replyTarget ? `回复 ${replyTarget.nickname}...` : '回复评论...'"
                             :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
                             :maxlength="maxCommentLength"
                           ></textarea>
@@ -815,9 +815,6 @@ const toggleReplyForm = (index, replyIndex = null) => {
     const targetComment = replyIndex !== null ? parentComment.replies[replyIndex] : parentComment
     
     replyTarget.value = targetComment
-    if (targetComment) {
-      replyInput.value = `@${targetComment.nickname} `
-    }
     
     nextTick(() => {
       const textarea = document.querySelector('.reply-form textarea')
@@ -974,66 +971,73 @@ const handleCommentLike = async (commentId) => {
   
   if (!commentId) return
   
+  const currentState = !!commentLikes.value.get(commentId)
+  const newState = !currentState
+  const currentCount = commentLikeCounts.value.get(commentId) || 0
+  const newCount = newState ? currentCount + 1 : Math.max(0, currentCount - 1)
+  
+  // 乐观更新
+  commentLikes.value.set(commentId, newState)
+  commentLikeCounts.value.set(commentId, newCount)
+  
   try {
-    const currentState = commentLikes.value.get(commentId) ? 0 : 1
-    const userId = store.login.user?.id
-    
-    const res = await request.post('/api/exp/like', {
-      bind_id: commentId,
-      bind_type: 'comment',
-      state: currentState,
-      description: '评论点赞',
-      uid: userId
+    const apiPath = currentState ? '/api/user-likes/unlike' : '/api/user-likes/like'
+    const res = await (currentState ? request.put : request.post)(apiPath, {
+      target_type: 'comment',
+      target_id: commentId
     })
     
     if (res.code === 200) {
-      const newState = currentState === 1
-      commentLikes.value.set(commentId, newState)
-      
-      const currentCount = commentLikeCounts.value.get(commentId) || 0
-      const newCount = newState ? currentCount + 1 : Math.max(0, currentCount - 1)
-      commentLikeCounts.value.set(commentId, newCount)
-      
       toast.success(newState ? '点赞成功！' : '已取消点赞')
-    } else if (res.code === 400 && res.msg === '已经点过赞啦！') {
-      commentLikes.value.set(commentId, true)
-      toast.info('已经点过赞啦！')
     } else {
+      commentLikes.value.set(commentId, currentState)
+      commentLikeCounts.value.set(commentId, currentCount)
       toast.error(res.msg || '操作失败，请重试')
     }
   } catch (error) {
+    commentLikes.value.set(commentId, currentState)
+    commentLikeCounts.value.set(commentId, currentCount)
     console.error('评论点赞操作失败:', error)
     toast.error('网络异常，操作失败')
   }
 }
 
-// 获取点赞数
-const getCommentLikeCount = async (commentId) => {
-  if (!commentId) {
-    commentLikeCounts.value.set(commentId, 0)
-    return
-  }
+// 批量获取点赞数（使用新 API）
+const getCommentLikeCounts = async (commentIds) => {
+  if (!commentIds.length) return
   
   try {
-    const whereParam = JSON.stringify({ bind_id: commentId, type: 'like', bind_type: 'comment', state: 1 })
-    const res = await request.get('/api/exp/count', { where: whereParam })
-    commentLikeCounts.value.set(commentId, res.code === 200 ? (res.data || 0) : 0)
+    const res = await request.get('/api/user-likes/counts', {
+      target_type: 'comment',
+      target_ids: commentIds.join(',')
+    })
+    if (res.code === 200 && res.data?.counts) {
+      commentIds.forEach(id => {
+        commentLikeCounts.value.set(id, res.data.counts[String(id)] || 0)
+      })
+    }
   } catch (error) {
-    commentLikeCounts.value.set(commentId, 0)
+    commentIds.forEach(id => commentLikeCounts.value.set(id, 0))
   }
 }
 
-// 检查点赞状态
+// 检查点赞状态（使用新 API）
 const checkCommentLikeStatus = async (commentId) => {
   if (!props.isLogin || !commentId) return
   
   try {
-    const userId = store.login.user?.id
-    if (!userId) return
-    
-    const whereParam = JSON.stringify({ uid: userId, bind_id: commentId, type: 'like', bind_type: 'comment', state: 1 })
-    const res = await request.get('/api/exp/one', { where: whereParam })
-    commentLikes.value.set(commentId, res.code === 200 && !!res.data)
+    const res = await request.get('/api/user-likes/is-liked', {
+      target_type: 'comment',
+      target_id: commentId
+    })
+    if (res.code === 200) {
+      commentLikes.value.set(commentId, !!res.data?.is_liked)
+      if (res.data?.count !== undefined) {
+        commentLikeCounts.value.set(commentId, res.data.count)
+      }
+    } else {
+      commentLikes.value.set(commentId, false)
+    }
   } catch (error) {
     commentLikes.value.set(commentId, false)
   }
@@ -1057,10 +1061,13 @@ const initCommentLikeData = async () => {
       }
     })
     
-    await Promise.all(allCommentIds.map(async id => {
-      await getCommentLikeCount(id)
-      if (props.isLogin) await checkCommentLikeStatus(id)
-    }))
+    // 批量获取点赞数
+    await getCommentLikeCounts(allCommentIds)
+    
+    // 逐个检查点赞状态（需要登录）
+    if (props.isLogin) {
+      await Promise.all(allCommentIds.map(id => checkCommentLikeStatus(id)))
+    }
   }, 100)
 }
 

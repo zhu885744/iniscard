@@ -114,23 +114,45 @@
                 </div>
               </div>
 
-              <div class="row text-center g-0 mt-4">
+              <div class="row text-center g-0 mt-4 mb-3">
                 <div class="col">
                   <div class="fw-bold fs-4 text-body">{{ userStats.articleCount }}</div>
                   <div class="text-body-secondary small">文章</div>
                 </div>
                 <div class="col border-start">
-                  <div class="fw-bold fs-4 text-body">{{ userStats.collectCount }}</div>
-                  <div class="text-body-secondary small">收藏</div>
+                  <div class="fw-bold fs-4 text-body">{{ userStats.followerCount }}</div>
+                  <div class="text-body-secondary small">粉丝</div>
+                </div>
+                <div class="col border-start">
+                  <div class="fw-bold fs-4 text-body">{{ userStats.followingCount }}</div>
+                  <div class="text-body-secondary small">关注</div>
                 </div>
                 <div class="col border-start">
                   <div class="fw-bold fs-4 text-body">{{ userStats.likeCount }}</div>
                   <div class="text-body-secondary small">点赞</div>
                 </div>
-                <div class="col border-start">
-                  <div class="fw-bold fs-4 text-body">{{ userStats.totalExp }}</div>
-                  <div class="text-body-secondary small">经验值</div>
-                </div>
+              </div>
+
+              <!-- 关注按钮 -->
+              <div class="d-flex justify-content-center gap-2">
+                <button 
+                  v-if="!isOwnProfile"
+                  @click="handleFollow"
+                  class="btn"
+                  :class="{ 'btn-primary': !isFollowing, 'btn-outline-secondary': isFollowing }"
+                >
+                  <i :class="isFollowing ? 'bi bi-person-dash' : 'bi bi-person-plus'" class="me-1"></i>
+                  {{ isFollowing ? '已关注' : '关注' }}
+                </button>
+                <button 
+                  v-if="!isOwnProfile"
+                  @click="handleLikeUser"
+                  class="btn"
+                  :class="{ 'btn-danger': isUserLiked, 'btn-outline-danger': !isUserLiked }"
+                >
+                  <i :class="isUserLiked ? 'bi bi-hand-thumbs-up-fill' : 'bi bi-hand-thumbs-up'" class="me-1"></i>
+                  <span>{{ userStats.likeCount }}</span>
+                </button>
               </div>
             </div>
           </div>
@@ -185,6 +207,39 @@
                   <span class="badge bg-secondary">{{ likeArticles.length }}</span>
                 </button>
               </li> -->
+              <li class="nav-item">
+                <button 
+                  class="nav-link d-flex align-items-center gap-2" 
+                  :class="{ 'active': activeTab === 'followers' }"
+                  @click="switchTab('followers')"
+                >
+                  <i class="bi bi-people"></i>
+                  <span>粉丝</span>
+                  <span class="badge bg-secondary">{{ userStats.followerCount }}</span>
+                </button>
+              </li>
+              <li class="nav-item">
+                <button 
+                  class="nav-link d-flex align-items-center gap-2" 
+                  :class="{ 'active': activeTab === 'following' }"
+                  @click="switchTab('following')"
+                >
+                  <i class="bi bi-person-plus"></i>
+                  <span>关注</span>
+                  <span class="badge bg-secondary">{{ userStats.followingCount }}</span>
+                </button>
+              </li>
+              <li class="nav-item">
+                <button 
+                  class="nav-link d-flex align-items-center gap-2" 
+                  :class="{ 'active': activeTab === 'likes' }"
+                  @click="switchTab('likes')"
+                >
+                  <i class="bi bi-heart"></i>
+                  <span>点赞</span>
+                  <span class="badge bg-secondary">{{ userStats.likeCount }}</span>
+                </button>
+              </li>
               <li class="nav-item" v-if="isOwnProfile">
                 <button 
                   class="nav-link d-flex align-items-center gap-2" 
@@ -429,6 +484,171 @@
                 </div>
               </div>
 
+              <div v-else-if="activeTab === 'followers'">
+                <div v-if="followersLoading" class="text-center py-5">
+                  <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">加载中...</span>
+                  </div>
+                  <p class="text-body-secondary mt-3">加载中...</p>
+                </div>
+                <div v-else-if="followers.length === 0" class="text-center py-5">
+                  <i class="bi bi-people text-body-secondary" style="font-size: 3rem;"></i>
+                  <p class="text-body-secondary mt-2">暂无粉丝</p>
+                </div>
+                <div v-else>
+                  <div class="row g-3">
+                    <div 
+                      v-for="follower in followers" 
+                      :key="follower.id" 
+                      class="col-12 col-sm-6 col-lg-4"
+                    >
+                      <div 
+                        class="card h-100 shadow-sm overflow-hidden user-card"
+                        @click="goToAuthor(follower.id)"
+                      >
+                        <div class="card-body d-flex align-items-center gap-3">
+                          <img 
+                            :src="follower.avatar || defaultAvatar" 
+                            :alt="follower.nickname"
+                            class="rounded-circle"
+                            width="60"
+                            height="60"
+                            style="object-fit: cover;"
+                            @error="handleAvatarError"
+                          >
+                          <div class="flex-grow-1">
+                            <h6 class="card-title fw-bold mb-1">{{ follower.nickname }}</h6>
+                            <p class="card-text text-body-secondary small">
+                              UID: {{ follower.id }}
+                            </p>
+                          </div>
+                          <button 
+                            v-if="!isOwnProfile"
+                            @click.stop="handleFollowUser(follower.id)"
+                            class="btn btn-sm"
+                            :class="{ 'btn-outline-secondary': isFollowingUser(follower.id), 'btn-primary': !isFollowingUser(follower.id) }"
+                          >
+                            {{ isFollowingUser(follower.id) ? '已关注' : '关注' }}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="followerTotalPages > 1" class="d-flex justify-content-center pt-4">
+                    <nav>
+                      <ul class="pagination mb-0">
+                        <li class="page-item" :class="{ disabled: currentFollowerPage <= 1 }">
+                          <button class="page-link" @click.prevent="changeFollowerPage(currentFollowerPage - 1)">
+                            <i class="bi bi-chevron-left"></i>
+                          </button>
+                        </li>
+                        <li 
+                          v-for="page in visibleFollowerPages" 
+                          :key="page" 
+                          class="page-item"
+                          :class="{ active: page === currentFollowerPage, disabled: page === '...' }"
+                        >
+                          <button class="page-link" @click.prevent="page !== '...' && changeFollowerPage(page)">
+                            {{ page }}
+                          </button>
+                        </li>
+                        <li class="page-item" :class="{ disabled: currentFollowerPage >= followerTotalPages }">
+                          <button class="page-link" @click.prevent="changeFollowerPage(currentFollowerPage + 1)">
+                            <i class="bi bi-chevron-right"></i>
+                          </button>
+                        </li>
+                      </ul>
+                    </nav>
+                  </div>
+                </div>
+              </div>
+
+              <div v-else-if="activeTab === 'following'">
+                <div v-if="followingLoading" class="text-center py-5">
+                  <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">加载中...</span>
+                  </div>
+                  <p class="text-body-secondary mt-3">加载中...</p>
+                </div>
+                <div v-else-if="following.length === 0" class="text-center py-5">
+                  <i class="bi bi-person-plus text-body-secondary" style="font-size: 3rem;"></i>
+                  <p class="text-body-secondary mt-2">暂无关注</p>
+                </div>
+                <div v-else>
+                  <div class="row g-3">
+                    <div 
+                      v-for="follow in following" 
+                      :key="follow.id" 
+                      class="col-12 col-sm-6 col-lg-4"
+                    >
+                      <div 
+                        class="card h-100 shadow-sm overflow-hidden user-card"
+                        @click="goToAuthor(follow.id)"
+                      >
+                        <div class="card-body d-flex align-items-center gap-3">
+                          <img 
+                            :src="follow.avatar || defaultAvatar" 
+                            :alt="follow.nickname"
+                            class="rounded-circle"
+                            width="60"
+                            height="60"
+                            style="object-fit: cover;"
+                            @error="handleAvatarError"
+                          >
+                          <div class="flex-grow-1">
+                            <h6 class="card-title fw-bold mb-1">{{ follow.nickname }}</h6>
+                            <p class="card-text text-body-secondary small">
+                              UID: {{ follow.id }}
+                            </p>
+                          </div>
+                          <button 
+                            v-if="!isOwnProfile"
+                            @click.stop="handleFollowUser(follow.id)"
+                            class="btn btn-sm"
+                            :class="{ 'btn-outline-secondary': isFollowingUser(follow.id), 'btn-primary': !isFollowingUser(follow.id) }"
+                          >
+                            {{ isFollowingUser(follow.id) ? '已关注' : '关注' }}
+                          </button>
+                          <button 
+                            v-if="isOwnProfile"
+                            @click.stop="handleUnfollowUser(follow.id)"
+                            class="btn btn-sm btn-outline-danger"
+                          >
+                            取消关注
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="followingTotalPages > 1" class="d-flex justify-content-center pt-4">
+                    <nav>
+                      <ul class="pagination mb-0">
+                        <li class="page-item" :class="{ disabled: currentFollowingPage <= 1 }">
+                          <button class="page-link" @click.prevent="changeFollowingPage(currentFollowingPage - 1)">
+                            <i class="bi bi-chevron-left"></i>
+                          </button>
+                        </li>
+                        <li 
+                          v-for="page in visibleFollowingPages" 
+                          :key="page" 
+                          class="page-item"
+                          :class="{ active: page === currentFollowingPage, disabled: page === '...' }"
+                        >
+                          <button class="page-link" @click.prevent="page !== '...' && changeFollowingPage(page)">
+                            {{ page }}
+                          </button>
+                        </li>
+                        <li class="page-item" :class="{ disabled: currentFollowingPage >= followingTotalPages }">
+                          <button class="page-link" @click.prevent="changeFollowingPage(currentFollowingPage + 1)">
+                            <i class="bi bi-chevron-right"></i>
+                          </button>
+                        </li>
+                      </ul>
+                    </nav>
+                  </div>
+                </div>
+              </div>
+
               <div v-else-if="activeTab === 'likes'">
                 <div v-if="likeLoading" class="text-center py-5">
                   <div class="spinner-border text-primary" role="status">
@@ -443,32 +663,66 @@
                 <div v-else>
                   <div class="row g-3">
                     <div 
-                      v-for="article in likeArticles" 
-                      :key="article.id" 
+                      v-for="item in likeArticles" 
+                      :key="item.id" 
                       class="col-12 col-sm-6 col-lg-4"
                     >
                       <div 
-                        class="card h-100 shadow-sm overflow-hidden article-card"
-                        @click="goToArticle(article.id)"
+                        class="card h-100 shadow-sm overflow-hidden"
+                        :class="{ 'article-card': item.target_type === 'article', 'user-card': item.target_type === 'user' }"
+                        @click="handleLikeItemClick(item)"
                       >
-                        <div class="article-cover-wrapper">
-                          <img 
-                            :src="article.covers || defaultCover" 
-                            :alt="article.title"
-                            class="article-cover-img"
-                            loading="lazy"
-                          >
-                        </div>
-                        <div class="card-body">
-                          <h6 class="card-title fw-bold text-truncate mb-2">{{ article.title }}</h6>
-                          <p class="card-text text-body-secondary small line-clamp-2 mb-2">
-                            {{ article.abstract || '暂无摘要' }}
-                          </p>
-                          <div class="d-flex justify-content-between align-items-center text-body-secondary small">
-                            <span>{{ article?.result?.group?.[0]?.name || '未分类' }}</span>
-                            <span>{{ formatters.formatDate(article.publish_time) }}</span>
+                        <template v-if="item.target_type === 'article' && item.targetData">
+                          <div class="article-cover-wrapper">
+                            <img 
+                              :src="item.targetData.covers || defaultCover" 
+                              :alt="item.targetData.title"
+                              class="article-cover-img"
+                              loading="lazy"
+                            >
                           </div>
-                        </div>
+                          <div class="card-body">
+                            <h6 class="card-title fw-bold text-truncate mb-2">{{ item.targetData.title }}</h6>
+                            <p class="card-text text-body-secondary small line-clamp-2 mb-2">
+                              {{ item.targetData.abstract || '暂无摘要' }}
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center text-body-secondary small">
+                              <span>{{ item.targetData?.result?.group?.[0]?.name || '未分类' }}</span>
+                              <span>{{ formatters.formatDate(item.targetData.publish_time) }}</span>
+                            </div>
+                          </div>
+                        </template>
+                        <template v-else-if="item.target_type === 'user' && item.targetData">
+                          <div class="card-body d-flex align-items-center gap-3">
+                            <img 
+                              :src="item.targetData.avatar || defaultAvatar" 
+                              :alt="item.targetData.nickname"
+                              class="rounded-circle"
+                              width="60"
+                              height="60"
+                              style="object-fit: cover;"
+                              @error="handleAvatarError"
+                            >
+                            <div class="flex-grow-1">
+                              <h6 class="card-title fw-bold mb-1">{{ item.targetData.nickname }}</h6>
+                              <p class="card-text text-body-secondary small">
+                                {{ item.targetData.description || '暂无简介' }}
+                              </p>
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger text-xs">用户</span>
+                          </div>
+                        </template>
+                        <template v-else-if="item.target_type === 'moment' && item.targetData">
+                          <div class="card-body">
+                            <p class="card-text text-body-secondary small line-clamp-3 mb-2">
+                              {{ item.targetData.content || '暂无内容' }}
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center text-body-secondary small">
+                              <span class="badge bg-info-subtle text-info text-xs">动态</span>
+                              <span>{{ formatters.formatDate(item.targetData.create_time) }}</span>
+                            </div>
+                          </div>
+                        </template>
                       </div>
                     </div>
                   </div>
@@ -697,6 +951,18 @@ const currentLikePage = ref(1)
 const likeTotalPages = ref(1)
 const likeTotalCount = ref(0)
 
+const followers = ref([])
+const followersLoading = ref(false)
+const currentFollowerPage = ref(1)
+const followerTotalPages = ref(1)
+const followerTotalCount = ref(0)
+
+const following = ref([])
+const followingLoading = ref(false)
+const currentFollowingPage = ref(1)
+const followingTotalPages = ref(1)
+const followingTotalCount = ref(0)
+
 const expRecords = ref([])
 const expLoading = ref(false)
 const currentExpPage = ref(1)
@@ -713,8 +979,13 @@ const userStats = ref({
   articleCount: 0,
   collectCount: 0,
   likeCount: 0,
-  totalExp: 0
+  totalExp: 0,
+  followerCount: 0,
+  followingCount: 0
 })
+
+const isFollowing = ref(false)
+const isUserLiked = ref(false)
 
 const userId = computed(() => {
   return route.params.id || 1
@@ -964,37 +1235,93 @@ const fetchUserLikes = async () => {
     
     likeLoading.value = true
     
-    const whereParam = JSON.stringify({ uid: userId.value, type: 'like', bind_type: 'article', state: 1 })
-    const res = await request.get('/api/exp/all', {
-      where: whereParam,
-      field: 'bind_id,create_time',
+    const res = await request.get('/api/user-likes/likes', {
+      uid: userId.value,
       page: currentLikePage.value,
-      limit: 10,
-      order: 'create_time desc'
+      size: 10
     })
     
     if (res.code === 200 && res.data) {
-      const expList = Array.isArray(res.data) ? res.data : res.data.data || []
-      likeTotalCount.value = res.data.count || res.count || expList.length || 0
+      const likeList = res.data.list || []
+      likeTotalCount.value = likeList.length || 0
       likeTotalPages.value = Math.ceil(likeTotalCount.value / 10) || 1
       
-      const articleIds = expList.map(item => item.bind_id).filter(id => id)
+      const articleIds = likeList
+        .filter(item => item.target_type === 'article')
+        .map(item => item.target_id)
+        .filter(id => id)
       
-      if (articleIds.length > 0) {
-        const articleWhere = JSON.stringify({ id: { '$in': articleIds } })
-        const articleRes = await request.get('/api/article/all', {
-          where: articleWhere,
-          limit: 10
+      const momentIds = likeList
+        .filter(item => item.target_type === 'moment')
+        .map(item => item.target_id)
+        .filter(id => id)
+      
+      const userIds = likeList
+        .filter(item => item.target_type === 'user')
+        .map(item => item.target_id)
+        .filter(id => id)
+      
+      const [articleRes, momentRes, userRes] = await Promise.all([
+        articleIds.length > 0 
+          ? request.get('/api/article/all', {
+              where: JSON.stringify({ id: { '$in': articleIds } }),
+              limit: 10
+            })
+          : { code: 200, data: [] },
+        momentIds.length > 0
+          ? request.get('/api/moment/all', {
+              where: JSON.stringify({ id: { '$in': momentIds } }),
+              limit: 10
+            })
+          : { code: 200, data: [] },
+        userIds.length > 0
+          ? request.get('/api/users/all', {
+              where: JSON.stringify({ id: { '$in': userIds } }),
+              limit: 10
+            })
+          : { code: 200, data: [] }
+      ])
+      
+      const articlesMap = {}
+      const momentsMap = {}
+      const usersMap = {}
+      
+      if (articleRes.code === 200) {
+        const articles = articleRes.data?.data || articleRes.data || []
+        articles.forEach(item => {
+          articlesMap[item.id] = item
         })
-        
-        if (articleRes.code === 200) {
-          likeArticles.value = articleRes.data?.data || articleRes.data || []
-        } else {
-          likeArticles.value = []
-        }
-      } else {
-        likeArticles.value = []
       }
+      
+      if (momentRes.code === 200) {
+        const moments = momentRes.data?.data || momentRes.data || []
+        moments.forEach(item => {
+          momentsMap[item.id] = item
+        })
+      }
+      
+      if (userRes.code === 200) {
+        const users = userRes.data?.data || userRes.data || []
+        users.forEach(item => {
+          usersMap[item.id] = item
+        })
+      }
+      
+      likeArticles.value = likeList.map(item => {
+        let targetData = null
+        if (item.target_type === 'article' && articlesMap[item.target_id]) {
+          targetData = articlesMap[item.target_id]
+        } else if (item.target_type === 'moment' && momentsMap[item.target_id]) {
+          targetData = momentsMap[item.target_id]
+        } else if (item.target_type === 'user' && usersMap[item.target_id]) {
+          targetData = usersMap[item.target_id]
+        }
+        
+        return {
+          ...item,
+          targetData
+        }
+      }).filter(item => item.targetData)
     } else {
       likeArticles.value = []
       likeTotalCount.value = 0
@@ -1006,6 +1333,66 @@ const fetchUserLikes = async () => {
     likeTotalPages.value = 1
   } finally {
     likeLoading.value = false
+  }
+}
+
+const fetchFollowers = async () => {
+  try {
+    if (!userId.value) return
+    
+    followersLoading.value = true
+    
+    const res = await request.get('/api/user-follows/followers', {
+      uid: userId.value,
+      page: currentFollowerPage.value,
+      size: 10
+    })
+    
+    if (res.code === 200 && res.data) {
+      followers.value = res.data.data || []
+      followerTotalCount.value = res.data.count || 0
+      followerTotalPages.value = Math.ceil(followerTotalCount.value / 10) || 1
+    } else {
+      followers.value = []
+      followerTotalCount.value = 0
+      followerTotalPages.value = 1
+    }
+  } catch (err) {
+    followers.value = []
+    followerTotalCount.value = 0
+    followerTotalPages.value = 1
+  } finally {
+    followersLoading.value = false
+  }
+}
+
+const fetchFollowing = async () => {
+  try {
+    if (!userId.value) return
+    
+    followingLoading.value = true
+    
+    const res = await request.get('/api/user-follows/following', {
+      uid: userId.value,
+      page: currentFollowingPage.value,
+      size: 10
+    })
+    
+    if (res.code === 200 && res.data) {
+      following.value = res.data.data || []
+      followingTotalCount.value = res.data.count || 0
+      followingTotalPages.value = Math.ceil(followingTotalCount.value / 10) || 1
+    } else {
+      following.value = []
+      followingTotalCount.value = 0
+      followingTotalPages.value = 1
+    }
+  } catch (err) {
+    following.value = []
+    followingTotalCount.value = 0
+    followingTotalPages.value = 1
+  } finally {
+    followingLoading.value = false
   }
 }
 
@@ -1102,6 +1489,66 @@ const visibleExpPages = computed(() => {
 const visibleAttachmentPages = computed(() => {
   const total = attachmentTotalPages.value
   const current = currentAttachmentPage.value
+  const pages = []
+  
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) {
+      pages.push(i)
+    }
+  } else {
+    if (current <= 4) {
+      for (let i = 1; i <= 5; i++) pages.push(i)
+      pages.push('...')
+      pages.push(total)
+    } else if (current >= total - 3) {
+      pages.push(1)
+      pages.push('...')
+      for (let i = total - 4; i <= total; i++) pages.push(i)
+    } else {
+      pages.push(1)
+      pages.push('...')
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i)
+      pages.push('...')
+      pages.push(total)
+    }
+  }
+  
+  return pages
+})
+
+const visibleFollowerPages = computed(() => {
+  const total = followerTotalPages.value
+  const current = currentFollowerPage.value
+  const pages = []
+  
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) {
+      pages.push(i)
+    }
+  } else {
+    if (current <= 4) {
+      for (let i = 1; i <= 5; i++) pages.push(i)
+      pages.push('...')
+      pages.push(total)
+    } else if (current >= total - 3) {
+      pages.push(1)
+      pages.push('...')
+      for (let i = total - 4; i <= total; i++) pages.push(i)
+    } else {
+      pages.push(1)
+      pages.push('...')
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i)
+      pages.push('...')
+      pages.push(total)
+    }
+  }
+  
+  return pages
+})
+
+const visibleFollowingPages = computed(() => {
+  const total = followingTotalPages.value
+  const current = currentFollowingPage.value
   const pages = []
   
   if (total <= 7) {
@@ -1241,6 +1688,10 @@ const switchTab = (tab) => {
     fetchUserCollections()
   } else if (tab === 'likes') {
     fetchUserLikes()
+  } else if (tab === 'followers') {
+    fetchFollowers()
+  } else if (tab === 'following') {
+    fetchFollowing()
   } else if (tab === 'exp') {
     fetchExpRecords()
   } else if (tab === 'attachments') {
@@ -1356,6 +1807,22 @@ const changeLikePage = (page) => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+const changeFollowerPage = (page) => {
+  if (page < 1 || page > followerTotalPages.value) return
+  currentFollowerPage.value = page
+  followers.value = []
+  fetchFollowers()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const changeFollowingPage = (page) => {
+  if (page < 1 || page > followingTotalPages.value) return
+  currentFollowingPage.value = page
+  following.value = []
+  fetchFollowing()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 const changeArticlePage = (page) => {
   if (page < 1 || page > articleTotalPages.value) return
   currentArticlePage.value = page
@@ -1389,12 +1856,12 @@ const getArticleCount = async (userId) => {
 
 const getCollectCount = async (userId) => {
   try {
-    const whereParam = JSON.stringify({ uid: userId, type: 'collect', state: 1 })
-    const response = await request.get('/api/exp/count', {
-      where: whereParam
+    const res = await request.get('/api/user-collects/counts', {
+      target_type: 'article',
+      target_ids: String(userId)
     })
-    if (response.code === 200) {
-      return response.data
+    if (res.code === 200 && res.data?.counts) {
+      return res.data.counts[String(userId)] || 0
     }
     return 0
   } catch (error) {
@@ -1404,16 +1871,129 @@ const getCollectCount = async (userId) => {
 
 const getLikeCount = async (userId) => {
   try {
-    const whereParam = JSON.stringify({ uid: userId, type: 'like', state: 1 })
-    const response = await request.get('/api/exp/count', {
-      where: whereParam
+    const res = await request.get('/api/user-likes/counts', {
+      target_type: 'user',
+      target_ids: String(userId)
     })
-    if (response.code === 200) {
-      return response.data
+    if (res.code === 200 && res.data?.counts) {
+      return res.data.counts[String(userId)] || 0
     }
     return 0
   } catch (error) {
     return 0
+  }
+}
+
+const getFollowerCount = async (userId) => {
+  try {
+    const res = await request.get('/api/user-follows/counts', {
+      target_type: 'followers',
+      target_ids: String(userId)
+    })
+    if (res.code === 200 && res.data?.counts) {
+      return res.data.counts[String(userId)] || 0
+    }
+    return 0
+  } catch (error) {
+    return 0
+  }
+}
+
+const getFollowingCount = async (userId) => {
+  try {
+    const res = await request.get('/api/user-follows/counts', {
+      target_type: 'following',
+      target_ids: String(userId)
+    })
+    if (res.code === 200 && res.data?.counts) {
+      return res.data.counts[String(userId)] || 0
+    }
+    return 0
+  } catch (error) {
+    return 0
+  }
+}
+
+const checkFollowStatus = async (userId) => {
+  try {
+    const res = await request.get('/api/user-follows/is-following', {
+      follow_uid: userId
+    })
+    if (res.code === 200) {
+      isFollowing.value = !!res.data?.is_following
+    }
+  } catch (error) {
+    isFollowing.value = false
+  }
+}
+
+const checkUserLikeStatus = async (userId) => {
+  try {
+    const res = await request.get('/api/user-likes/is-liked', {
+      target_type: 'user',
+      target_id: userId
+    })
+    if (res.code === 200) {
+      isUserLiked.value = !!res.data?.is_liked
+    }
+  } catch (error) {
+    isUserLiked.value = false
+  }
+}
+
+const handleFollow = async () => {
+  try {
+    const currentState = isFollowing.value
+    const newState = !currentState
+
+    // 乐观更新
+    isFollowing.value = newState
+    userStats.value.followerCount = newState ? userStats.value.followerCount + 1 : Math.max(0, userStats.value.followerCount - 1)
+
+    // 关注用 POST，取消关注用 PUT
+    const apiPath = currentState ? '/api/user-follows/unfollow' : '/api/user-follows/follow'
+    const res = await (currentState ? request.put : request.post)(apiPath, { follow_uid: userId.value })
+    if (res.code === 200) {
+      toast.success(newState ? '关注成功！' : '已取消关注')
+    } else {
+      // 接口失败，回滚状态
+      isFollowing.value = currentState
+      userStats.value.followerCount = currentState ? userStats.value.followerCount + 1 : Math.max(0, userStats.value.followerCount - 1)
+      toast.error(res.msg || '操作失败')
+    }
+  } catch (error) {
+    // 请求异常，回滚状态
+    isFollowing.value = !isFollowing.value
+    userStats.value.followerCount = isFollowing.value ? userStats.value.followerCount + 1 : Math.max(0, userStats.value.followerCount - 1)
+    console.error('关注操作失败:', error)
+  }
+}
+
+const handleLikeUser = async () => {
+  try {
+    const currentState = isUserLiked.value
+    const newState = !currentState
+
+    // 乐观更新
+    isUserLiked.value = newState
+    userStats.value.likeCount = newState ? userStats.value.likeCount + 1 : Math.max(0, userStats.value.likeCount - 1)
+
+    // 点赞用 POST，取消点赞用 PUT
+    const apiPath = currentState ? '/api/user-likes/unlike' : '/api/user-likes/like'
+    const res = await (currentState ? request.put : request.post)(apiPath, { target_type: 'user', target_id: userId.value })
+    if (res.code === 200) {
+      toast.success(newState ? '点赞成功！' : '已取消点赞')
+    } else {
+      // 接口失败，回滚状态
+      isUserLiked.value = currentState
+      userStats.value.likeCount = currentState ? userStats.value.likeCount + 1 : Math.max(0, userStats.value.likeCount - 1)
+      toast.error(res.msg || '操作失败')
+    }
+  } catch (error) {
+    // 请求异常，回滚状态
+    isUserLiked.value = !isUserLiked.value
+    userStats.value.likeCount = isUserLiked.value ? userStats.value.likeCount + 1 : Math.max(0, userStats.value.likeCount - 1)
+    console.error('点赞操作失败:', error)
   }
 }
 
@@ -1436,10 +2016,12 @@ const initUserStats = async () => {
   }
   
   try {
-    const [articleCountData, collectCount, likeCount] = await Promise.all([
+    const [articleCountData, collectCount, likeCount, followerCount, followingCount] = await Promise.all([
       getArticleCount(userId.value),
       getCollectCount(userId.value),
-      getLikeCount(userId.value)
+      getLikeCount(userId.value),
+      getFollowerCount(userId.value),
+      getFollowingCount(userId.value)
     ])
     
     userStats.value = {
@@ -1447,7 +2029,9 @@ const initUserStats = async () => {
       collectCount,
       likeCount,
       totalExp: userInfo.value?.exp || 0,
-      pendingArticleCount: articleCountData.pending
+      pendingArticleCount: articleCountData.pending,
+      followerCount,
+      followingCount
     }
     pendingArticleCount.value = articleCountData.pending
     
@@ -1457,7 +2041,9 @@ const initUserStats = async () => {
       articleCount: 0,
       collectCount: 0,
       likeCount: 0,
-      totalExp: userInfo.value?.exp || 0
+      totalExp: userInfo.value?.exp || 0,
+      followerCount: 0,
+      followingCount: 0
     }
   }
 }
@@ -1466,6 +2052,54 @@ const goToArticle = (articleId) => {
   const validArticleId = parseInt(articleId)
   if (!isNaN(validArticleId) && validArticleId > 0) {
     router.push(`/archives/${validArticleId}`)
+  }
+}
+
+const goToAuthor = (authorId) => {
+  const validAuthorId = parseInt(authorId)
+  if (!isNaN(validAuthorId) && validAuthorId > 0) {
+    router.push(`/author/${validAuthorId}`)
+  }
+}
+
+const isFollowingUser = (targetUserId) => {
+  const targetId = parseInt(targetUserId)
+  return following.value.some(follow => follow.id === targetId)
+}
+
+const handleFollowUser = async (targetUserId) => {
+  try {
+    const res = await request.post('/api/user-follows/follow', { follow_uid: targetUserId })
+    if (res.code === 200) {
+      toast.success('关注成功！')
+      fetchFollowing()
+    } else {
+      toast.error(res.msg || '关注失败')
+    }
+  } catch (error) {
+    toast.error('关注失败')
+  }
+}
+
+const handleUnfollowUser = async (targetUserId) => {
+  try {
+    const res = await request.put('/api/user-follows/unfollow', { follow_uid: targetUserId })
+    if (res.code === 200) {
+      toast.success('已取消关注')
+      fetchFollowing()
+    } else {
+      toast.error(res.msg || '取消关注失败')
+    }
+  } catch (error) {
+    toast.error('取消关注失败')
+  }
+}
+
+const handleLikeItemClick = (item) => {
+  if (item.target_type === 'article' && item.targetData) {
+    goToArticle(item.targetData.id)
+  } else if (item.target_type === 'user' && item.targetData) {
+    goToAuthor(item.targetData.id)
   }
 }
 
@@ -1532,6 +2166,12 @@ onMounted(() => {
   fetchUserInfo()
   fetchUserArticles()
   initUserStats()
+  
+  // 检查关注和点赞状态
+  if (!isOwnProfile.value) {
+    checkFollowStatus(userId.value)
+    checkUserLikeStatus(userId.value)
+  }
 })
 
 watch(
@@ -1553,15 +2193,27 @@ watch(
       currentArticlePage.value = 1
       currentCollectionPage.value = 1
       currentLikePage.value = 1
+      currentFollowerPage.value = 1
+      currentFollowingPage.value = 1
       currentExpPage.value = 1
       currentAttachmentPage.value = 1
       expRecords.value = []
       collectionArticles.value = []
       likeArticles.value = []
+      followers.value = []
+      following.value = []
       attachments.value = []
+      // 重置关注和点赞状态，避免展示上一页面残留值
+      isFollowing.value = false
+      isUserLiked.value = false
       fetchUserInfo()
       fetchUserArticles()
       initUserStats()
+      // 查询当前用户的关注和点赞状态
+      if (!isOwnProfile.value) {
+        checkFollowStatus(userId.value)
+        checkUserLikeStatus(userId.value)
+      }
     }
   },
   { immediate: true }
@@ -1835,5 +2487,105 @@ watch(
 
 [data-bs-theme="dark"] .attachment-icon-wrapper {
   color: #adb5bd;
+}
+
+/* 移动端响应式 */
+@media (max-width: 576px) {
+  /* 用户信息区域垂直排列 */
+  .card-body > .d-flex:first-child {
+    flex-direction: column;
+    align-items: center !important;
+    text-align: center;
+    gap: 1rem !important;
+  }
+  
+  /* 头像调整 */
+  .card-body > .d-flex:first-child img {
+    width: 100px;
+    height: 100px;
+  }
+  
+  /* 用户信息内容 */
+  .card-body > .d-flex:first-child .flex-grow-1 {
+    padding-bottom: 0 !important;
+  }
+  
+  /* 昵称和标签行 */
+  .card-body > .d-flex:first-child .flex-grow-1 > .d-flex:first-child {
+    justify-content: center;
+  }
+  
+  /* 简介文字 */
+  .card-body > .d-flex:first-child .flex-grow-1 p {
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  
+  /* 网址链接 */
+  .card-body > .d-flex:first-child .flex-grow-1 a {
+    font-size: 0.75rem;
+    word-break: break-all;
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  /* 等级、性别等信息行 */
+  .card-body > .d-flex:nth-child(2) {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem !important;
+  }
+  
+  /* 等级进度条 */
+  .level-progress-section {
+    padding: 10px;
+  }
+  
+  .level-progress-header {
+    font-size: 0.8rem;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  
+  /* 统计数据 */
+  .card-body .row.text-center.g-0 {
+    margin-top: 0.75rem !important;
+  }
+  
+  .card-body .row.text-center.g-0 .fw-bold {
+    font-size: 1.25rem !important;
+  }
+  
+  .card-body .row.text-center.g-0 .text-body-secondary {
+    font-size: 0.7rem !important;
+  }
+}
+
+.user-card {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.user-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+@media (max-width: 768px) {
+  /* 中等屏幕也调整一下 */
+  .card-body > .d-flex:first-child {
+    gap: 1rem !important;
+  }
+  
+  .card-body > .d-flex:first-child img {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .card-body > .d-flex:nth-child(2) {
+    gap: 0.75rem !important;
+  }
 }
 </style>
