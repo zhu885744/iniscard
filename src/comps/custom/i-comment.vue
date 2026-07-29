@@ -1009,7 +1009,7 @@ const getCommentLikeCounts = async (commentIds) => {
   try {
     const res = await request.get('/api/user-likes/counts', {
       target_type: 'comment',
-      target_ids: commentIds.join(',')
+      target_ids: commentIds
     })
     if (res.code === 200 && res.data?.counts) {
       commentIds.forEach(id => {
@@ -1061,12 +1061,12 @@ const initCommentLikeData = async () => {
       }
     })
     
-    // 批量获取点赞数
-    await getCommentLikeCounts(allCommentIds)
-    
-    // 逐个检查点赞状态（需要登录）
     if (props.isLogin) {
+      // 已登录：is-liked 同时返回状态和数量，只需逐个检查
       await Promise.all(allCommentIds.map(id => checkCommentLikeStatus(id)))
+    } else {
+      // 未登录：批量获取点赞数量
+      await getCommentLikeCounts(allCommentIds)
     }
   }, 100)
 }

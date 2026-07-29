@@ -141,7 +141,6 @@
                 <li>
                   <router-link class="dropdown-item" to="/messages">
                     <i class="bi bi-bell me-1"></i>消息中心
-                    <span v-if="unreadMessageCount > 0" class="badge bg-danger ms-1">{{ unreadMessageCount }}</span>
                   </router-link>
                 </li>
                 <li>
@@ -342,7 +341,6 @@
             </router-link>
             <router-link class="btn btn-outline-secondary text-center" to="/messages" @click="closeSidebar">
               <i class="bi bi-bell me-1"></i>消息中心
-              <span v-if="unreadMessageCount > 0" class="badge bg-danger ms-1">{{ unreadMessageCount }}</span>
             </router-link>
             <router-link class="btn btn-outline-secondary text-center" :to="`/author/${store.comm.login.user.id}`" @click="closeSidebar">
               <i class="bi bi-person me-1"></i>用户主页
@@ -419,9 +417,6 @@ const customNavLinks = ref([])
 const hasSigned = ref(false)
 const signDays = ref(0)
 const signLoading = ref(false)
-
-// 未读消息数量
-const unreadMessageCount = ref(0)
 
 // 组件引用
 const authDialog = ref(null)
@@ -867,24 +862,6 @@ const checkSignStatus = async () => {
   }
 }
 
-// 获取未读消息数量
-const fetchUnreadMessageCount = async () => {
-  if (!store.comm.login.finish || !store.comm.login.user) {
-    unreadMessageCount.value = 0
-    return
-  }
-  
-  try {
-    const response = await request.get('/api/message/unread')
-    if (response.code === 200 && response.data) {
-      unreadMessageCount.value = response.data.count || 0
-    }
-  } catch (error) {
-    // 静默处理
-    console.error('获取未读消息数量失败:', error)
-  }
-}
-
 const doSign = () => {
   closeSidebar()
   
@@ -907,7 +884,6 @@ onMounted(() => {
   initTheme()
   setupSystemThemeListener()
   checkSignStatus()
-  fetchUnreadMessageCount()
   
   // 初始化 Bootstrap 组件
   if (window.bootstrap) {

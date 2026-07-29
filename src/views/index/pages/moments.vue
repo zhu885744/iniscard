@@ -1,559 +1,377 @@
 <template>
-  <div class="moments-container">
-    <div class="card mt-2">
-      <div class="card-body">
-        <span class="card-title">动态</span>
+  <div class="moments-page">
+    <!-- 单条动态详情视图 -->
+    <div v-if="singleMoment" class="moment-detail">
+      <div class="mb-3">
+        <router-link to="/moments" class="btn btn-sm btn-primary">
+          <i class="bi bi-arrow-left me-1"></i>返回动态列表
+        </router-link>
       </div>
-    </div>
-    <div v-if="isDetail" class="mt-2 mb-2">
-      <button 
-        type="button" 
-        class="btn btn-primary btn-sm"
-        @click="goBack"
-      >
-        <i class="bi bi-arrow-left me-1"></i>
-        返回动态列表
-      </button>
-    </div>
 
-    <MomentEditor
-      v-if="!isDetail && isLogin"
-      mode="create"
-      @published="onMomentPublished"
-      @draft-saved="onMomentPublished"
-    />
-
-    <MomentEditor
-      v-if="editData"
-      mode="edit"
-      :editData="editData"
-      @updated="onMomentUpdated"
-      @cancelled="editData = null"
-    />
-
-    <div v-if="isDetail && loading && !singleMoment" class="text-center py-8">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
+      <!-- 骨架屏 -->
+      <div v-if="detailLoading" class="card shadow-sm mb-3">
+        <div class="card-body p-3">
+          <div class="d-flex align-items-center mb-3">
+            <div class="skeleton rounded-circle me-2" style="width:40px;height:40px;"></div>
+            <div>
+              <div class="skeleton mb-1" style="width:100px;height:16px;"></div>
+              <div class="skeleton" style="width:80px;height:12px;"></div>
+            </div>
+          </div>
+          <div class="skeleton mb-2" style="width:100%;height:14px;"></div>
+          <div class="skeleton mb-2" style="width:80%;height:14px;"></div>
+          <div class="skeleton" style="width:60%;height:14px;"></div>
+        </div>
       </div>
-      <p class="mt-2 text-muted">加载中...</p>
-    </div>
 
-    <div v-else-if="isDetail && !singleMoment" class="alert alert-light text-center py-8">
-      <i class="bi bi-chat-dots text-4xl text-muted mb-2"></i>
-      <p class="text-muted">动态不存在</p>
-    </div>
-
-    <div v-else-if="isDetail && singleMoment" class="moment-detail">
-      <MomentCard
-        :moment="singleMoment"
-        :likeStatus="!!momentLikeStatus[singleMoment.id]"
-        :collectStatus="!!momentCollectStatus[singleMoment.id]"
-        :likeCount="momentLikeCounts[singleMoment.id] || 0"
-        :collectCount="momentCollectCounts[singleMoment.id] || 0"
-        :isOwner="canEdit(singleMoment)"
-        :commentExpanded="expandedCommentId === singleMoment.id"
-        :hideCommentBtn="true"
-        @like="handleLike"
-        @collect="handleCollect"
-        @share="shareMoment"
-        @toggle-comment="toggleComment"
-        @edit="startEdit"
-        @delete="deleteMoment"
-        @preview-image="previewImageSrc = $event"
-      >
-        <template #comments>
-          <CommentList
-            :bindId="singleMoment.id"
-            bindType="moments"
-            @comment-added="singleMoment.comment_count = (singleMoment.comment_count || 0) + 1"
+      <!-- 动态卡片（评论区已内嵌） -->
+      <div v-else-if="singleMoment" class="card shadow-sm mb-3">
+        <div class="card-body p-3">
+          <MomentCard
+            :moment="singleMoment"
+            :is-login="isLogin"
+            :is-dark-mode="isDarkMode"
+            @edit="handleEdit"
+            @delete="handleMomentDeleted"
+            @comment-added="refreshCommentCount"
+            ref="momentCardRef"
           />
-        </template>
-      </MomentCard>
-    </div>
-
-    <div v-else-if="loading && momentList.length === 0" class="text-center py-8 mt-2">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
+        </div>
       </div>
-      <p class="mt-2 text-muted">加载中...</p>
     </div>
 
-    <div v-else-if="momentList.length === 0 && !loading" class="alert alert-light text-center py-8">
-      <i class="bi bi-chat-dots text-4xl text-muted mb-2"></i>
-      <p class="text-muted">暂无动态内容</p>
-    </div>
+    <!-- 动态列表视图 -->
+    <div v-else>
+      <!-- 发布动态编辑器（仅登录用户） -->
+      <MomentEditor
+        v-if="isLogin && showEditor"
+        :edit-moment="editingMoment"
+        @published="handleMomentPublished"
+        @draft-saved="handleDraftSaved"
+        @cancel-edit="handleCancelEdit"
+        ref="editorRef"
+      />
 
-    <div v-else class="moment-list mt-2">
-      <MomentCard
-        v-for="moment in momentList"
-        :key="moment.id"
-        :moment="moment"
-        :likeStatus="!!momentLikeStatus[moment.id]"
-        :collectStatus="!!momentCollectStatus[moment.id]"
-        :likeCount="momentLikeCounts[moment.id] || 0"
-        :collectCount="momentCollectCounts[moment.id] || 0"
-        :isOwner="canEdit(moment)"
-        :commentExpanded="expandedCommentId === moment.id"
-        @like="handleLike"
-        @collect="handleCollect"
-        @share="shareMoment"
-        @toggle-comment="toggleComment"
-        @edit="startEdit"
-        @delete="deleteMoment"
-        @preview-image="previewImageSrc = $event"
-      >
-        <template #comments>
-          <CommentList
-            v-if="expandedCommentId === moment.id"
-            :bindId="moment.id"
-            bindType="moments"
-            @comment-added="moment.comment_count = (moment.comment_count || 0) + 1"
-          />
-        </template>
-      </MomentCard>
-    </div>
+      <!-- 筛选栏 -->
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <button
+            class="btn btn-sm btn-primary"
+          >
+            全部
+          </button>
+        </div>
 
-    <div v-if="!isDetail && !loading && hasMore" class="text-center py-4">
-      <button 
-        type="button" 
-        class="btn btn-outline-secondary"
-        @click="loadMore"
-        :disabled="loadingMore"
-      >
-        <span v-if="loadingMore" class="spinner-border spinner-border-sm me-2"></span>
-        {{ loadingMore ? '加载中...' : '加载更多' }}
-      </button>
-    </div>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            v-if="isLogin"
+            class="btn btn-sm btn-outline-primary"
+            @click="showEditor = !showEditor"
+          >
+            <i class="bi" :class="showEditor ? 'bi-eye-slash' : 'bi-pencil-square'"></i>
+            {{ showEditor ? '隐藏编辑器' : '发布动态' }}
+          </button>
+        </div>
+      </div>
 
-    <div v-if="previewImageSrc" class="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50" @click="previewImageSrc = ''">
-      <img :src="previewImageSrc" class="max-w-full max-h-full" />
+      <!-- 骨架屏 -->
+      <div v-if="loading" class="space-y-3">
+        <div v-for="i in 3" :key="i" class="card shadow-sm mb-3">
+          <div class="card-body p-3">
+            <div class="d-flex align-items-center mb-3">
+              <div class="skeleton rounded-circle me-2" style="width:40px;height:40px;"></div>
+              <div>
+                <div class="skeleton mb-1" style="width:100px;height:16px;"></div>
+                <div class="skeleton" style="width:80px;height:12px;"></div>
+              </div>
+            </div>
+            <div class="skeleton mb-2" style="width:100%;height:14px;"></div>
+            <div class="skeleton mb-2" style="width:80%;height:14px;"></div>
+            <div class="skeleton" style="width:60%;height:14px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 动态列表 -->
+      <div v-else-if="moments.length > 0">
+        <div v-for="moment in moments" :key="moment.id" class="card shadow-sm mb-3">
+          <div class="card-body p-3">
+            <MomentCard
+              :moment="moment"
+              :is-login="isLogin"
+              :is-dark-mode="isDarkMode"
+              @edit="handleEdit"
+              @delete="handleMomentDeleted"
+              @comment-added="refreshCommentCount"
+            />
+          </div>
+        </div>
+
+        <!-- 分页 -->
+        <nav v-if="totalPages > 1" aria-label="动态分页" class="mt-4">
+          <ul class="pagination justify-content-center">
+            <li class="page-item" :class="{ disabled: currentPage === 1 }">
+              <button class="page-link" @click="handlePageChange(currentPage - 1)" :disabled="currentPage === 1">
+                <span aria-hidden="true">&laquo;</span>
+              </button>
+            </li>
+            <li v-for="page in displayedPages" :key="page" class="page-item" :class="{ active: currentPage === page, 'd-none': page === '...' }">
+              <button class="page-link" @click="handlePageChange(page)" v-if="page !== '...'">
+                {{ page }}
+              </button>
+              <span class="page-link text-muted" v-else>...</span>
+            </li>
+            <li class="page-item" :class="{ disabled: currentPage === totalPages }">
+              <button class="page-link" @click="handlePageChange(currentPage + 1)" :disabled="currentPage === totalPages">
+                <span aria-hidden="true">&raquo;</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <!-- 空状态 -->
+      <div v-else class="text-center py-5">
+        <i class="bi bi-inbox fs-1 text-muted"></i>
+        <p class="text-muted mt-2 mb-0">暂无动态</p>
+        <button v-if="isLogin" class="btn btn-primary mt-3" @click="showEditor = true">
+          <i class="bi bi-pencil-square me-1"></i>发布第一条动态
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useCommStore } from '@/store/comm'
 import { request } from '@/utils/network'
-import { toast, usePageTitle } from '@/utils/app'
-import utils from '@/utils/utils'
+import { toast } from '@/utils/app'
 import MomentCard from '@/comps/moments/MomentCard.vue'
-import CommentList from '@/comps/moments/CommentList.vue'
 import MomentEditor from '@/comps/moments/MomentEditor.vue'
 
-const { setDynamicTitle, setLoadingTitle, setErrorTitle } = usePageTitle({
-  staticTitle: '动态',
-  defaultTitle: '动态'
-})
-
-const router = useRouter()
 const route = useRoute()
+const router = useRouter()
 const store = useCommStore()
 
-const momentList = ref([])
+// 登录状态
+const isLogin = computed(() => !!store.login?.finish)
+const isDarkMode = computed(() => store.darkMode)
+
+// 动态列表数据
+const moments = ref([])
+const loading = ref(false)
+const currentPage = ref(1)
+const pageSize = ref(10)
+const totalMoments = ref(0)
+const filter = ref('all')
+
+// 单条动态详情
 const singleMoment = ref(null)
-const loading = ref(true)
-const loadingMore = ref(false)
-const hasMore = ref(true)
-const page = ref(1)
-const pageSize = 5
-const editData = ref(null)
-const expandedCommentId = ref(null)
-const previewImageSrc = ref('')
+const detailLoading = ref(false)
 
-const momentLikeStatus = reactive({})
-const momentCollectStatus = reactive({})
-const momentLikeCounts = reactive({})
-const momentCollectCounts = reactive({})
+// 编辑器
+const showEditor = ref(true)
+const editingMoment = ref(null)
+const editorRef = ref(null)
+const momentCardRef = ref(null)
 
-const isDetail = computed(() => !!route.params.id)
+// 评论展开由 MomentCard 内部管理
 
-const isLogin = computed(() => {
-  const loginState = store.login
-  return loginState.finish && !utils.is.empty(loginState.user)
-})
+// 分页计算
+const totalPages = computed(() => Math.ceil(totalMoments.value / pageSize.value))
 
-const loggedInUserId = computed(() => {
-  return store.login.user?.id
-})
+const displayedPages = computed(() => {
+  const pages = []
+  const total = totalPages.value
+  const current = currentPage.value
 
-const canEdit = (moment) => {
-  if (!isLogin.value) return false
-  return moment.uid === loggedInUserId.value
-}
-
-const batchLoadMomentActions = async (momentIds) => {
-  if (!momentIds.length) return
-  const idsStr = momentIds.join(',')
-
-  const promises = [
-    request.get('/api/user-likes/counts', {
-      target_type: 'moment',
-      target_ids: idsStr
-    }).then(res => {
-      if (res.code === 200 && res.data?.counts) {
-        Object.entries(res.data.counts).forEach(([id, count]) => {
-          momentLikeCounts[id] = Number(count)
-        })
-      }
-    }).catch(err => console.error('获取点赞数失败', err)),
-
-    request.get('/api/user-collects/counts', {
-      target_type: 'moment',
-      target_ids: idsStr
-    }).then(res => {
-      if (res.code === 200 && res.data?.counts) {
-        Object.entries(res.data.counts).forEach(([id, count]) => {
-          momentCollectCounts[id] = Number(count)
-        })
-      }
-    }).catch(err => console.error('获取收藏数失败', err))
-  ]
-
-  if (isLogin.value) {
-    promises.push(
-      request.get('/api/user-likes/likes', { target_type: 'moment' })
-        .then(res => {
-          if (res.code === 200 && res.data?.list) {
-            const likedIds = new Set(res.data.list.map(item => String(item.target_id)))
-            momentIds.forEach(id => {
-              momentLikeStatus[id] = likedIds.has(String(id))
-            })
-          }
-        }).catch(err => console.error('获取点赞状态失败', err)),
-      
-      request.get('/api/user-collects/collects', { target_type: 'moment' })
-        .then(res => {
-          if (res.code === 200 && res.data?.list) {
-            const collectedIds = new Set(res.data.list.map(item => String(item.target_id)))
-            momentIds.forEach(id => {
-              momentCollectStatus[id] = collectedIds.has(String(id))
-            })
-          }
-        }).catch(err => console.error('获取收藏状态失败', err))
-    )
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) pages.push(i)
   } else {
-    momentIds.forEach(id => {
-      momentLikeStatus[id] = false
-      momentCollectStatus[id] = false
-    })
+    if (current <= 3) {
+      pages.push(1, 2, 3, 4, '...', total)
+    } else if (current >= total - 2) {
+      pages.push(1, '...', total - 3, total - 2, total - 1, total)
+    } else {
+      pages.push(1, '...', current - 1, current, current + 1, '...', total)
+    }
   }
+  return pages
+})
 
-  await Promise.all(promises)
-}
-
-const fetchMomentStats = async (momentId) => {
-  if (utils.is.empty(momentId)) return
-
-  const inList = momentList.value.find(m => String(m.id) === String(momentId))
-  const target = isDetail.value && singleMoment.value && String(singleMoment.value.id) === String(momentId)
-    ? singleMoment.value
-    : inList
-  if (!target) return
+// 加载动态列表
+const loadMoments = async () => {
+  loading.value = true
 
   try {
-    const commentRes = await request.get('/api/moments/comment', {
-      bind_id: momentId,
-      page: 1,
-      limit: 1,
-      silentError: true
-    })
+    const params = {
+      page: currentPage.value,
+      limit: pageSize.value,
+      order: 'create_time desc'
+    }
 
-    if (commentRes.code === 200 && commentRes.data) {
-      target.comment_count = commentRes.data.total ?? commentRes.data.count ?? 0
-    } else if (commentRes.code === 204) {
-      target.comment_count = 0
+    // 根据筛选条件设置参数
+    if (filter.value === 'mine' && isLogin.value) {
+      params.uid = store.login.user?.id
+      params.audit = 1
+    } else if (filter.value === 'draft' && isLogin.value) {
+      params.uid = store.login.user?.id
+      params.status = 0
+    } else {
+      params.audit = 1
+    }
+
+    const res = await request.get('/api/moments/all', params)
+
+    if (res.code === 200) {
+      moments.value = res.data?.data || res.data || []
+      totalMoments.value = res.data?.count || moments.value.length || 0
     }
   } catch (err) {
-  }
-}
-
-const handleLike = async (moment) => {
-  if (!isLogin.value) {
-    toast.warning('请登录后再操作')
-    return
-  }
-
-  const momentId = moment.id
-  const currentStatus = !!momentLikeStatus[momentId]
-  const newStatus = !currentStatus
-  const currentCount = momentLikeCounts[momentId] || 0
-  const newCount = Math.max(0, currentCount + (newStatus ? 1 : -1))
-
-  momentLikeStatus[momentId] = newStatus
-  momentLikeCounts[momentId] = newCount
-
-  const apiPath = newStatus ? '/api/user-likes/like' : '/api/user-likes/unlike'
-  
-  try {
-    const res = await (newStatus ? request.post : request.put)(apiPath, {
-      target_type: 'moment',
-      target_id: momentId
-    })
-
-    if (res.code == 200) {
-      toast.success(res.msg || (newStatus ? '点赞成功！' : '取消点赞成功！'))
-      request.get('/api/user-likes/counts', {
-        target_type: 'moment',
-        target_ids: momentId
-      }).then(res => {
-        if (res.code === 200 && res.data?.counts) {
-          momentLikeCounts[momentId] = Number(res.data.counts[momentId] || 0)
-        }
-      }).catch(err => console.error('校准点赞数失败', err))
-    } else {
-      momentLikeStatus[momentId] = currentStatus
-      momentLikeCounts[momentId] = currentCount
-      toast.error(res.msg || '操作失败')
-    }
-  } catch (error) {
-    momentLikeStatus[momentId] = currentStatus
-    momentLikeCounts[momentId] = currentCount
-    toast.error('操作失败，请稍后重试')
-  }
-}
-
-const handleCollect = async (moment) => {
-  if (!isLogin.value) {
-    toast.warning('请登录后再操作')
-    return
-  }
-
-  const momentId = moment.id
-  const currentStatus = !!momentCollectStatus[momentId]
-  const newStatus = !currentStatus
-  const currentCount = momentCollectCounts[momentId] || 0
-  const newCount = Math.max(0, currentCount + (newStatus ? 1 : -1))
-
-  momentCollectStatus[momentId] = newStatus
-  momentCollectCounts[momentId] = newCount
-
-  const apiPath = newStatus ? '/api/user-collects/collect' : '/api/user-collects/uncollect'
-  
-  try {
-    const res = await (newStatus ? request.post : request.put)(apiPath, {
-      target_type: 'moment',
-      target_id: momentId
-    })
-
-    if (res.code == 200) {
-      toast.success(res.msg || (newStatus ? '收藏成功！' : '取消收藏成功！'))
-      request.get('/api/user-collects/counts', {
-        target_type: 'moment',
-        target_ids: momentId
-      }).then(res => {
-        if (res.code === 200 && res.data?.counts) {
-          momentCollectCounts[momentId] = Number(res.data.counts[momentId] || 0)
-        }
-      }).catch(err => console.error('校准收藏数失败', err))
-    } else {
-      momentCollectStatus[momentId] = currentStatus
-      momentCollectCounts[momentId] = currentCount
-      toast.error(res.msg || '操作失败')
-    }
-  } catch (error) {
-    momentCollectStatus[momentId] = currentStatus
-    momentCollectCounts[momentId] = currentCount
-    toast.error('操作失败，请稍后重试')
-  }
-}
-
-const shareMoment = async (moment) => {
-  const url = `${window.location.origin}/moments/${moment.id}`
-
-  if (isLogin.value) {
-    try {
-      await request.post('/api/exp/share', {
-        bind_type: 'moments',
-        bind_id: moment.id
-      })
-    } catch (error) {
-      console.error('分享经验值失败:', error)
-    }
-  }
-
-  navigator.clipboard.writeText(url).then(() => {
-    toast.success('链接已复制')
-  }).catch(() => {
-    toast.error('复制失败')
-  })
-}
-
-const toggleComment = (moment) => {
-  if (expandedCommentId.value === moment.id) {
-    expandedCommentId.value = null
-  } else {
-    expandedCommentId.value = moment.id
-  }
-}
-
-const startEdit = (moment) => {
-  editData.value = {
-    id: moment.id,
-    content: moment.content,
-    images: Array.isArray(moment.images) ? [...moment.images] : (moment.images ? moment.images.split(',') : []),
-    location: moment.location || ''
-  }
-}
-
-const deleteMoment = async (moment) => {
-  if (!confirm('确定要删除这条动态吗？')) return
-
-  try {
-    const { code, msg } = await request.delete('/api/moments/remove', {
-      ids: moment.id
-    })
-
-    if (code == 200) {
-      toast.success(msg || '删除成功')
-      if (isDetail.value) {
-        router.push('/moments')
-      } else {
-        loadMoments(true)
-      }
-    } else {
-      toast.error(msg || '删除失败')
-    }
-  } catch (error) {
-    toast.error('删除失败：' + (error.message || '请稍后重试'))
-  }
-}
-
-const onMomentPublished = () => {
-  loadMoments(true)
-}
-
-const onMomentUpdated = () => {
-  editData.value = null
-  if (isDetail.value) {
-    loadSingleMoment()
-  } else {
-    loadMoments(true)
-  }
-}
-
-const goBack = () => {
-  singleMoment.value = null
-  expandedCommentId.value = null
-  router.push('/moments')
-}
-
-const loadMoments = async (reset = false) => {
-  if (reset) {
-    page.value = 1
-    momentList.value = []
-    hasMore.value = true
-    loading.value = true
-  }
-
-  try {
-    const { code, msg, data: resData } = await request.get('/api/moments/all', {
-      page: page.value,
-      limit: pageSize,
-      order: 'create_time desc',
-      where: JSON.stringify({ status: 1 })
-    })
-
-    if (code == 200) {
-      const data = resData.data || []
-      data.forEach(item => {
-        if (item.images) {
-          item.images = item.images.split(',').filter(img => img.trim())
-        } else {
-          item.images = []
-        }
-      })
-
-      if (reset) {
-        momentList.value = data
-      } else {
-        momentList.value = [...momentList.value, ...data]
-      }
-
-      const momentIds = data.map(item => item.id)
-      
-      await Promise.all([
-        batchLoadMomentActions(momentIds),
-        ...data.map(item => fetchMomentStats(item.id))
-      ])
-
-      hasMore.value = data.length === pageSize
-    } else {
-      toast.error(msg || '获取动态失败')
-    }
-  } catch (error) {
-    console.error('获取动态失败:', error)
-    toast.error('获取动态失败')
-  } finally {
-    loading.value = false
-    loadingMore.value = false
-  }
-}
-
-const loadSingleMoment = async () => {
-  loading.value = true
-  try {
-    const { code, msg, data } = await request.get('/api/moments/one', {
-      id: route.params.id
-    })
-
-    if (code == 200) {
-      if (data.images) {
-        data.images = data.images.split(',').filter(img => img.trim())
-      } else {
-        data.images = []
-      }
-      singleMoment.value = data
-      expandedCommentId.value = data.id
-      
-      await Promise.all([
-        batchLoadMomentActions([data.id]),
-        fetchMomentStats(data.id)
-      ])
-    } else {
-      toast.error(msg || '获取动态失败')
-    }
-  } catch (error) {
-    console.error('获取动态失败:', error)
-    toast.error('获取动态失败')
+    console.error('加载动态失败:', err)
+    toast.error('加载动态失败')
   } finally {
     loading.value = false
   }
 }
 
-const loadMore = () => {
-  if (loadingMore.value || !hasMore.value) return
-  loadingMore.value = true
-  page.value++
+// 加载单条动态详情
+const loadMomentDetail = async (id) => {
+  detailLoading.value = true
+
+  try {
+    const res = await request.get('/api/moments/one', { id })
+
+    if (res.code === 200) {
+      singleMoment.value = res.data
+    } else {
+      toast.error(res.msg || '动态不存在')
+      router.push('/moments')
+    }
+  } catch (err) {
+    console.error('加载动态详情失败:', err)
+    toast.error('加载失败')
+    router.push('/moments')
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+// 筛选变化
+const handleFilterChange = (newFilter) => {
+  filter.value = newFilter
+  currentPage.value = 1
   loadMoments()
 }
 
-onMounted(() => {
-  if (isDetail.value) {
-    loadSingleMoment()
+// 页码变化
+const handlePageChange = (page) => {
+  if (page < 1 || page > totalPages.value) return
+  currentPage.value = page
+  loadMoments()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// 刷新评论数
+const refreshCommentCount = () => {
+  if (momentCardRef.value) {
+    momentCardRef.value.refreshCounts()
+  }
+}
+const handleEdit = (moment) => {
+  editingMoment.value = moment
+  showEditor.value = true
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// 取消编辑
+const handleCancelEdit = () => {
+  editingMoment.value = null
+}
+
+// 发布/更新成功
+const handleMomentPublished = () => {
+  editingMoment.value = null
+
+  if (singleMoment.value) {
+    // 详情页模式，刷新详情
+    loadMomentDetail(singleMoment.value.id)
   } else {
+    // 列表模式，刷新列表
+    currentPage.value = 1
+    loadMoments()
+  }
+}
+
+// 草稿保存成功
+const handleDraftSaved = () => {
+  if (filter.value === 'draft') {
+    loadMoments()
+  }
+}
+
+// 动态删除成功
+const handleMomentDeleted = (momentId) => {
+  if (singleMoment.value) {
+    router.push('/moments')
+  } else {
+    moments.value = moments.value.filter(m => m.id !== momentId)
+  }
+}
+
+// 监听路由变化
+watch(() => route.params.id, (newId) => {
+  if (newId) {
+    loadMomentDetail(newId)
+  } else {
+    singleMoment.value = null
+    loadMoments()
+  }
+}, { immediate: true })
+
+// 监听登录状态变化
+watch(() => store.login?.finish, () => {
+  if (!route.params.id) {
     loadMoments()
   }
 })
 
-watch(() => route.params.id, (newId, oldId) => {
-  if (newId) {
-    loadSingleMoment()
-  } else if (oldId) {
-    singleMoment.value = null
-    expandedCommentId.value = null
-    loadMoments(true)
+onMounted(() => {
+  if (!route.params.id) {
+    loadMoments()
   }
 })
 </script>
 
 <style scoped>
-.moment-list {
-  margin-top: 0;
+.moments-page {
+  margin: 0 auto;
+  padding: 1rem;
 }
 
-.moment-detail {
-  margin-top: 0;
+/* 骨架屏动画 */
+.skeleton {
+  background: linear-gradient(90deg, var(--bs-secondary-bg) 25%, var(--bs-tertiary-bg) 50%, var(--bs-secondary-bg) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* 动态项过渡 */
+.moment-item {
+  transition: all 0.3s ease;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .moments-page {
+    padding: 0.5rem;
+  }
 }
 </style>

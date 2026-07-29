@@ -1,834 +1,815 @@
 <template>
-  <div class="comments-section">
-    <!-- 评论关闭提示 -->
-    <div
-      v-if="!commentAllow && !commentShow"
-      class="text-center py-2 text-muted text-sm"
-    >
-      评论功能已关闭
-    </div>
-
-    <!-- 顶部评论输入框 -->
-    <div v-else-if="commentAllow" class="comment-input-wrapper">
-      <input
-        type="text"
-        v-model="commentContent"
-        class="comment-input"
-        placeholder="写下你的评论..."
-        @keyup.enter.prevent="submitComment"
-      />
+  <div class="wx-comments">
+    <!-- 顶部操作栏 -->
+    <div class="wx-comments-bar">
+      <span v-if="totalCount > 0" class="wx-comments-count">共 {{ totalCount }} 条评论</span>
+      <span v-else class="wx-comments-count wx-no-comment">暂无评论，来抢沙发吧</span>
       <button
-        type="button"
-        class="comment-submit-btn"
-        @click="submitComment"
-        :disabled="submitingComment || !commentContent.trim()"
+        v-if="isLogin"
+        class="wx-comment-toggle-btn"
+        @click="toggleInput"
       >
-        发送
+        <i class="bi bi-chat-dots"></i>
+        {{ showInput ? '收起评论' : '发表评论' }}
+      </button>
+      <button
+        v-else
+        class="wx-comment-toggle-btn"
+        @click="handleLogin"
+      >
+        <i class="bi bi-chat-dots"></i>
+        登录评论
       </button>
     </div>
 
-    <!-- 评论列表区域 -->
-    <template v-if="commentShow">
-      <!-- 加载中 -->
+    <!-- 登录状态：评论输入（可折叠） -->
+    <div v-if="isLogin && showInput" class="wx-comment-input-wrap">
       <div
-        v-if="commentsLoading"
-        class="text-center py-2"
+        v-if="replyTo"
+        class="wx-reply-hint"
+        @click="cancelReply"
       >
-        <div class="spinner-border spinner-border-sm" role="status">
-          <span class="visually-hidden">Loading...</span>
+        回复 <span class="wx-reply-name">{{ replyTo.name }}</span>
+        <i class="bi bi-x-circle-fill"></i>
+      </div>
+      <textarea
+        v-model="commentInput"
+        class="wx-comment-input"
+        :placeholder="replyTo ? `回复 ${replyTo.name}...` : '评论...'"
+        :maxlength="maxLength"
+        rows="1"
+        @input="autoResize"
+        ref="textareaRef"
+      ></textarea>
+      <div class="wx-input-actions">
+        <button class="wx-input-btn" @click="toggleEmoji" :class="{ active: showEmoji }">
+          <i class="bi bi-emoji-smile"></i>
+        </button>
+        <button
+          class="wx-send-btn"
+          :disabled="!commentInput.trim() || isSubmitting"
+          @click="handleSubmit"
+        >
+          发送
+        </button>
+      </div>
+
+      <!-- OwO 表情面板 -->
+      <div v-if="showEmoji" class="wx-emoji-panel">
+        <div class="wx-emoji-tabs">
+          <button
+            v-for="(group, name) in owoData"
+            :key="name"
+            class="wx-emoji-tab"
+            :class="{ active: activeTab === name }"
+            @click="activeTab = name"
+          >{{ name }}</button>
+        </div>
+        <div class="wx-emoji-grid">
+          <button
+            v-for="(item, idx) in owoData[activeTab].container"
+            :key="idx"
+            class="wx-emoji-item"
+            :title="item.text"
+            @click="insertEmoji(item.icon)"
+          >{{ item.icon }}</button>
         </div>
       </div>
+    </div>
 
-      <!-- 暂无评论 -->
+    <!-- 评论列表 -->
+    <div v-if="commentList.length > 0" class="wx-comment-list">
       <div
-        v-else-if="comments.length === 0"
-        class="text-center py-4 text-muted text-sm"
+        v-for="item in commentList"
+        :key="item.id"
+        class="wx-comment-item"
       >
-        暂无评论，来抢沙发吧~
-      </div>
+        <!-- 一级评论内容 -->
+        <div class="wx-comment-content">
+          <span class="wx-comment-author">{{ item.nickname }}</span>
+          <span class="wx-comment-text">{{ item.content }}</span>
+        </div>
 
-      <!-- 评论列表 -->
-      <div v-else class="comments-list">
-        <div
-          v-for="comment in comments"
-          :key="comment.id"
-          class="comment-item"
-        >
-          <img
-            :src="getAvatar(comment.result?.author)"
-            class="comment-avatar"
-            alt="avatar"
-          />
-          <div class="comment-content">
-            <div class="comment-header">
-              <router-link
-                :to="`/author/${comment.result?.author?.id}`"
-                class="comment-nickname text-body text-primary text-decoration-none"
-              >
-                {{ getNickname(comment.result?.author) }}
-              </router-link>
-              <span class="comment-time">{{ formatTime(comment.create_time) }}</span>
+        <!-- 回复列表（二级评论） -->
+        <div v-if="item.replies && item.replies.length > 0" class="wx-replies">
+          <div
+            v-for="reply in item.replies"
+            :key="reply.id"
+            class="wx-reply-item"
+          >
+            <div class="wx-reply-content">
+              <span class="wx-comment-author">{{ reply.nickname }}</span>
+              <span class="wx-comment-text">{{ reply.content }}</span>
             </div>
-            <p class="comment-text">{{ comment.content }}</p>
-            <div class="comment-actions">
+            <div class="wx-reply-footer">
               <button
-                type="button"
-                :class="['comment-action-btn', isLiked(comment.id) ? 'liked' : '']"
-                @click="handleCommentLike(comment)"
-                :disabled="likeLoadingIds.has(comment.id)"
+                class="wx-like-action"
+                :class="{ active: getLikeStatus(reply.id) }"
+                @click="handleLike(reply.id)"
               >
-                <i :class="['bi', isLiked(comment.id) ? 'bi-heart-fill' : 'bi-heart']"></i>
-                <span v-if="getLikeCount(comment.id) > 0">{{ getLikeCount(comment.id) }}</span>
+                <i :class="getLikeStatus(reply.id) ? 'bi bi-heart-fill' : 'bi bi-heart'"></i>
+                <span v-if="getLikeCount(reply.id) > 0">{{ getLikeCount(reply.id) }}</span>
               </button>
-              <button
-                type="button"
-                class="comment-action-btn"
-                @click="toggleReply(comment.id)"
-              >
-                <span>回复</span>
-              </button>
-            </div>
-
-            <!-- 子评论列表 -->
-            <div
-              v-if="comment.replies && comment.replies.length > 0"
-              class="comment-replies"
-            >
-              <div
-                v-for="reply in comment.replies"
-                :key="reply.id"
-                class="reply-item"
-              >
-                <img
-                  :src="getAvatar(reply.result?.author)"
-                  class="reply-avatar"
-                  alt="avatar"
-                />
-                <div class="reply-content">
-                  <div class="reply-header">
-                    <router-link
-                      :to="`/author/${reply.result?.author?.id}`"
-                      class="comment-nickname text-body text-primary text-decoration-none"
-                    >
-                      {{ getNickname(reply.result?.author) }}
-                    </router-link>
-                    <span class="reply-time">{{ formatTime(reply.create_time) }}</span>
-                  </div>
-                  <p class="reply-text">
-                    <span
-                      v-if="reply.replyToAuthor"
-                      class="reply-to"
-                    >回复 @{{ reply.replyToAuthor.nickname }}：</span>
-                    {{ reply.content }}
-                  </p>
-                  <div class="reply-actions">
-                    <button
-                      type="button"
-                      :class="['reply-action-btn', isLiked(reply.id) ? 'liked' : '']"
-                      @click="handleCommentLike(reply)"
-                      :disabled="likeLoadingIds.has(reply.id)"
-                    >
-                      <i :class="['bi', isLiked(reply.id) ? 'bi-heart-fill' : 'bi-heart']"></i>
-                      <span v-if="getLikeCount(reply.id) > 0">{{ getLikeCount(reply.id) }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="reply-action-btn"
-                      @click="toggleReply(reply.id)"
-                    >
-                      <span>回复</span>
-                    </button>
-                  </div>
-
-                  <!-- 子评论内回复输入框 -->
-                  <div
-                    v-if="replyingCommentId === reply.id"
-                    class="sub-reply-input-wrapper"
-                  >
-                    <input
-                      type="text"
-                      v-model="replyContent"
-                      class="reply-input"
-                      :placeholder="`回复 ${getNickname(reply.result?.author)}...`"
-                      @keyup.enter.prevent="submitReply(reply)"
-                    />
-                    <button
-                      type="button"
-                      class="reply-submit-btn"
-                      @click="submitReply(reply)"
-                      :disabled="submitingReply || !replyContent.trim()"
-                    >
-                      回复
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 主评论回复输入框 -->
-            <div
-              v-if="replyingCommentId === comment.id"
-              class="reply-input-wrapper"
-            >
-              <input
-                type="text"
-                v-model="replyContent"
-                class="reply-input"
-                :placeholder="`回复 ${getNickname(comment.result?.author)}...`"
-                @keyup.enter.prevent="submitReply(comment)"
-              />
-              <button
-                type="button"
-                class="reply-submit-btn"
-                @click="submitReply(comment)"
-                :disabled="submitingReply || !replyContent.trim()"
-              >
+              <span class="wx-dot">·</span>
+              <button class="wx-reply-action" @click="startReply(reply, item)">
                 回复
               </button>
             </div>
           </div>
         </div>
 
-        <!-- 加载更多 -->
-        <div
-          v-if="!commentsLoading && hasMore && comments.length > 0"
-          class="load-more-wrapper"
-        >
+        <!-- 一级评论底部操作栏 -->
+        <div class="wx-comment-footer">
           <button
-            type="button"
-            class="load-more-btn"
-            @click="loadMoreComments"
-            :disabled="loadingMore"
+            class="wx-like-action"
+            :class="{ active: getLikeStatus(item.id) }"
+            @click="handleLike(item.id)"
           >
-            <span
-              v-if="loadingMore"
-              class="spinner-border spinner-border-sm me-2"
-            ></span>
-            {{ loadingMore ? '加载中...' : '加载更多评论' }}
+            <i :class="getLikeStatus(item.id) ? 'bi bi-heart-fill' : 'bi bi-heart'"></i>
+            <span v-if="getLikeCount(item.id) > 0">{{ getLikeCount(item.id) }}</span>
+          </button>
+          <span class="wx-dot">·</span>
+          <button class="wx-reply-action" @click="startReply(item)">
+            回复
           </button>
         </div>
       </div>
-    </template>
+    </div>
+
+    <!-- 加载更多 -->
+    <div v-if="hasMore" class="wx-load-more" @click="loadMore">
+      <span>更多评论</span>
+      <span class="wx-comment-more-count">共 {{ totalCount }} 条</span>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, watch, computed, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useCommStore } from '@/store/comm'
 import { request } from '@/utils/network'
 import { toast } from '@/utils/app'
-import utils from '@/utils/utils'
-
-// ====================== 常量统一管理 ======================
-const PAGE_SIZE = 10
-const DEFAULT_AVATAR = '/static/avatar.png'
-// 接口常量
-const API = {
-  commentList: '/api/moments/comment',
-  commentCreate: '/api/comment/create',
-  like: '/api/user-likes/like',
-  unlike: '/api/user-likes/unlike',
-  isLiked: '/api/user-likes/is-liked',
-  likeCount: '/api/user-likes/count'
-}
+import owoData from '@/assets/json/OwO.json'
 
 const props = defineProps({
-  bindId: {
-    type: [Number, String],
+  momentId: {
+    type: [String, Number],
     required: true
   },
-  bindType: {
-    type: String,
-    default: 'moments'
+  isLogin: {
+    type: Boolean,
+    default: false
+  },
+  isDarkMode: {
+    type: Boolean,
+    default: false
   }
 })
 
-const emit = defineEmits(['comment-added'])
+const emit = defineEmits(['commentAdded'])
+
 const store = useCommStore()
 
-// 状态
-const comments = ref([])
-const commentsLoading = ref(false)
-const loadingMore = ref(false)
-const hasMore = ref(true)
+const commentInput = ref('')
+const showEmoji = ref(false)
+const showInput = ref(false)
+const activeTab = ref('颜文字')
+const isSubmitting = ref(false)
+const textareaRef = ref(null)
+
+const commentList = ref([])
 const currentPage = ref(1)
+const pageSize = ref(5)
+const totalCount = ref(0)
 
-const commentContent = ref('')
-const replyingCommentId = ref(null)
-const replyContent = ref('')
+const commentLikes = ref(new Map())
+const commentLikeCounts = ref(new Map())
 
-// 提交锁，防止重复点击
-const submitingComment = ref(false)
-const submitingReply = ref(false)
-// 点赞请求loading集合，单个评论点赞互斥
-const likeLoadingIds = ref(new Set())
+const replyTo = ref(null)
 
-const commentLikeStatus = reactive({})
-const commentLikeCounts = reactive({})
+const maxLength = ref(500)
 
-// 请求控制器，组件卸载取消请求
-let loadCommentsAbort = null
+const flatCount = ref(0)
 
-// ====================== 计算属性 ======================
-const momentsConfig = computed(() => {
-  const cfg = store.siteInfo?.config?.MOMENTS || {}
-  try {
-    return typeof cfg === 'string' ? JSON.parse(cfg) : cfg
-  } catch {
-    return {}
-  }
+const hasMore = computed(() => {
+  return flatCount.value > currentPage.value * pageSize.value
 })
 
-const commentAllow = computed(() => momentsConfig.value.comment?.allow !== 0)
-const commentShow = computed(() => momentsConfig.value.comment?.show !== 0)
+const getLikeStatus = (id) => commentLikes.value.get(id) || false
+const getLikeCount = (id) => commentLikeCounts.value.get(id) || 0
 
-// ====================== 工具方法 ======================
-/** 判断登录 */
-const isLogin = () => {
-  const loginState = store.getLogin
-  return loginState.finish && !utils.is.empty(loginState.user)
-}
-
-/** 获取用户头像 */
-const getAvatar = (author) => {
-  return author?.avatar || DEFAULT_AVATAR
-}
-/** 获取昵称 */
-const getNickname = (author) => {
-  return author?.nickname || '未知用户'
-}
-/** 是否点赞 */
-const isLiked = (id) => !!commentLikeStatus[id]
-/** 获取点赞数 */
-const getLikeCount = (id) => commentLikeCounts[id] || 0
-
-/** 时间格式化 */
-const formatTime = (timestamp) => {
-  if (utils.is.empty(timestamp)) return ''
-  return utils.time.nature(timestamp, 5)
-}
-
-/** 切换回复框显示/隐藏 */
-const toggleReply = (targetId) => {
-  if (replyingCommentId.value === targetId) {
-    replyingCommentId.value = null
-    replyContent.value = ''
-  } else {
-    replyingCommentId.value = targetId
-    replyContent.value = ''
+const autoResize = (e) => {
+  const el = e?.target || textareaRef.value
+  if (el) {
+    el.style.height = 'auto'
+    el.style.height = el.scrollHeight + 'px'
   }
 }
 
-// ====================== 【重点优化】评论树形构建 ======================
-/**
- * 构建评论树（简化算法，避免多层向上查找pid）
- * 规则：只支持两级结构：一级评论 + 一级评论下的回复
- */
-const buildCommentTree = (rawList) => {
-  const rootMap = new Map()
-  const replyList = []
-  const tree = []
-
-  // 统一 ID 类型为字符串，避免 Map key 匹配失败
-  const sid = (v) => String(v)
-  // 判断是否为根评论（pid 为 0、"0"、null、undefined 或空）
-  const isRoot = (pid) => !pid || sid(pid) === '0'
-
-  // 第一轮：分离根评论与回复
-  rawList.forEach(item => {
-    const row = { ...item, replies: [], replyToAuthor: null }
-    if (isRoot(row.pid)) {
-      rootMap.set(sid(row.id), row)
-      tree.push(row)
-    } else {
-      replyList.push(row)
-    }
-  })
-
-  // 第二轮：回复挂载到根评论
-  replyList.forEach(reply => {
-    const parent = rawList.find(r => sid(r.id) === sid(reply.pid))
-    if (parent?.result?.author) {
-      reply.replyToAuthor = parent.result.author
-    }
-    // 找到这条回复所属的一级根评论
-    let root = rootMap.get(sid(reply.pid))
-    if (!root) {
-      // 回复的父是回复，向上追溯一级根评论
-      let pId = reply.pid
-      while (pId && !isRoot(pId)) {
-        const pItem = rawList.find(r => sid(r.id) === sid(pId))
-        if (!pItem) break
-        if (isRoot(pItem.pid)) {
-          root = rootMap.get(sid(pItem.id))
-          break
-        }
-        pId = pItem.pid
-      }
-    }
-    if (root) {
-      root.replies.push(reply)
-    }
-  })
-  return tree
+const toggleInput = () => {
+  showInput.value = !showInput.value
+  if (!showInput.value) {
+    cancelReply()
+  }
 }
 
-// ====================== 点赞状态加载 ======================
-const loadLikeStatus = async (commentIds) => {
-  if (!commentIds.length) return
-
-  const tasks = commentIds.map(async (id) => {
-    try {
-      const res = await request.get(API.isLiked, {
-        target_type: 'comment',
-        target_id: id
-      })
-      if (res.code === 200) {
-        commentLikeStatus[id] = !!res.data?.is_liked
-        commentLikeCounts[id] = Number(res.data?.count) || 0
-      }
-    } catch {
-      commentLikeStatus[id] = false
-      commentLikeCounts[id] = 0
-    }
-  })
-  await Promise.allSettled(tasks)
+const toggleEmoji = () => {
+  showEmoji.value = !showEmoji.value
 }
 
-// ====================== 加载评论 ======================
+const insertEmoji = (emoji) => {
+  commentInput.value += emoji
+}
+
+const handleLogin = () => {
+  store.switchAuth('login', true)
+}
+
 const loadComments = async (reset = false) => {
-  // 取消上一次未完成请求
-  if (loadCommentsAbort) loadCommentsAbort.abort()
-  const controller = new AbortController()
-  loadCommentsAbort = controller
-
   if (reset) {
     currentPage.value = 1
-    comments.value = []
-    hasMore.value = true
+    commentList.value = []
   }
 
-  const loadingRef = reset ? commentsLoading : loadingMore
-  loadingRef.value = true
-
   try {
-    const { code, data: resData } = await request.get(API.commentList, {
-      bind_id: props.bindId,
-      order: 'create_time desc',
-      page: currentPage.value,
-      limit: PAGE_SIZE
-    }, { signal: controller.signal })
+    const [flatRes, countRes] = await Promise.all([
+      request.get('/api/comment/flat', {
+        bind_id: props.momentId,
+        bind_type: 'moments',
+        page: currentPage.value,
+        limit: pageSize.value
+      }),
+      request.get('/api/moments/comment_count', {
+        bind_id: props.momentId
+      }).catch(() => ({ code: 500, data: 0 }))
+    ])
 
-    if (code === 200) {
-      const data = resData.data || []
-      const treeData = buildCommentTree(data)
+    if (flatRes.code === 200) {
+      const rawData = flatRes.data?.data || []
+      const newList = rawData.map(processComment)
       if (reset) {
-        comments.value = treeData
+        commentList.value = newList
       } else {
-        comments.value.push(...treeData)
+        commentList.value = [...commentList.value, ...newList]
       }
-      hasMore.value = data.length === PAGE_SIZE
-      const ids = data.map(c => c.id)
-      await loadLikeStatus(ids)
+      totalCount.value = countRes.code === 200 ? countRes.data : 0
+      flatCount.value = flatRes.data?.count || 0
+      await initLikeData()
     }
   } catch (err) {
-    // 主动abort不提示错误
-    if (err.name !== 'AbortError') {
-      console.error('获取评论失败:', err)
-    }
-  } finally {
-    loadingRef.value = false
+    console.error('加载评论失败:', err)
   }
 }
 
-const loadMoreComments = () => {
-  if (loadingMore.value || !hasMore.value) return
-  currentPage.value++
-  loadComments()
+const processComment = (item) => {
+  return {
+    id: item.id,
+    authorId: item.result?.author?.id || item.uid,
+    nickname: item.result?.author?.nickname || '匿名用户',
+    avatar: item.result?.author?.avatar || '',
+    content: item.content || '',
+    replies: Array.isArray(item.replies) ? item.replies.map(processReply) : []
+  }
 }
 
-// ====================== 发布评论 ======================
-const submitComment = async () => {
-  const content = commentContent.value.trim()
-  if (!content) return toast.warning('请输入评论内容')
-  if (!isLogin()) return toast.warning('请登录后再评论')
-  if (submitingComment.value) return
+const processReply = (reply) => {
+  return {
+    id: reply.id,
+    authorId: reply.result?.author?.id || reply.uid,
+    nickname: reply.result?.author?.nickname || '匿名用户',
+    avatar: reply.result?.author?.avatar || '',
+    content: reply.content || ''
+  }
+}
 
-  submitingComment.value = true
+const handleSubmit = async () => {
+  const content = commentInput.value.trim()
+  if (!content) return
+
+  isSubmitting.value = true
   try {
-    const { code, msg } = await request.post(API.commentCreate, {
+    const data = {
       content,
-      bind_id: props.bindId,
-      bind_type: props.bindType
-    })
-    if (code === 200) {
-      toast.success(msg || '评论成功')
-      commentContent.value = ''
-      emit('comment-added')
-      loadComments(true)
-    } else if (code === 429) {
-      toast.warning(msg || '评论过于频繁，请稍后再试')
+      bind_id: props.momentId,
+      bind_type: 'moments'
+    }
+    if (replyTo.value) {
+      data.pid = replyTo.value.pid || replyTo.value.id
+    }
+
+    const res = await request.post('/api/comment/create', data)
+
+    if (res.code === 200) {
+      toast.success(replyTo.value ? '回复成功' : '评论成功')
+      commentInput.value = ''
+      replyTo.value = null
+      showEmoji.value = false
+      await loadComments(true)
+      emit('commentAdded')
     } else {
-      toast.error(msg || '评论失败')
+      toast.error(res.msg || '操作失败')
     }
   } catch (err) {
-    toast.error('评论失败：' + (err.message || '请稍后重试'))
+    console.error('提交评论失败:', err)
+    toast.error('操作失败')
   } finally {
-    submitingComment.value = false
+    isSubmitting.value = false
   }
 }
 
-// ====================== 提交回复 ======================
-const submitReply = async (targetComment) => {
-  const content = replyContent.value.trim()
-  if (!content) return toast.warning('请输入回复内容')
-  if (!isLogin()) return toast.warning('请登录后再回复')
-  if (submitingReply.value) return
-
-  submitingReply.value = true
-  try {
-    const { code, msg } = await request.post(API.commentCreate, {
-      content,
-      bind_id: props.bindId,
-      bind_type: props.bindType,
-      pid: targetComment.id
-    })
-    if (code === 200) {
-      toast.success(msg || '回复成功')
-      replyContent.value = ''
-      replyingCommentId.value = null
-      loadComments(true)
-    } else if (code === 429) {
-      toast.warning(msg || '评论过于频繁，请稍后再试')
-    } else {
-      toast.error(msg || '回复失败')
-    }
-  } catch (err) {
-    toast.error('回复失败：' + (err.message || '请稍后重试'))
-  } finally {
-    submitingReply.value = false
+const startReply = (target, parentItem = null) => {
+  if (!props.isLogin) {
+    handleLogin()
+    return
   }
+
+  showInput.value = true
+  showEmoji.value = false
+
+  if (parentItem) {
+    replyTo.value = { id: target.id, name: target.nickname, pid: parentItem.id }
+  } else {
+    replyTo.value = { id: target.id, name: target.nickname, pid: target.id }
+  }
+
+  commentInput.value = ''
+  nextTick(() => {
+    const inputs = document.querySelectorAll('.wx-comment-input')
+    if (inputs[0]) inputs[0].focus()
+  })
 }
 
-// ====================== 点赞 ======================
-const handleCommentLike = async (comment) => {
-  if (!isLogin()) return toast.warning('请登录后再操作')
-  const cid = comment.id
-  if (likeLoadingIds.value.has(cid)) return
+const cancelReply = () => {
+  replyTo.value = null
+  commentInput.value = ''
+}
 
-  const currentStatus = !!commentLikeStatus[cid]
-  const newStatus = !currentStatus
-  const currentCount = getLikeCount(cid)
-  const newCount = Math.max(0, currentCount + (newStatus ? 1 : -1))
+const handleLike = async (commentId) => {
+  if (!props.isLogin) {
+    handleLogin()
+    return
+  }
 
-  // 乐观更新
-  commentLikeStatus[cid] = newStatus
-  commentLikeCounts[cid] = newCount
-  likeLoadingIds.value.add(cid)
+  const oldState = getLikeStatus(commentId)
+  const oldCount = getLikeCount(commentId)
+
+  commentLikes.value.set(commentId, !oldState)
+  commentLikeCounts.value.set(commentId, oldState ? Math.max(0, oldCount - 1) : oldCount + 1)
 
   try {
-    const apiPath = newStatus ? API.like : API.unlike
-    const { code, msg } = await (newStatus ? request.post : request.put)(apiPath, {
+    const apiPath = oldState ? '/api/user-likes/unlike' : '/api/user-likes/like'
+    const method = oldState ? request.put : request.post
+    const res = await method(apiPath, {
       target_type: 'comment',
-      target_id: cid
+      target_id: commentId
     })
-    if (code === 200) {
-      toast.success(newStatus ? '点赞成功' : '取消点赞成功')
+
+    if (res.code === 200) {
+      if (props.isLogin) {
+        const statusRes = await request.get('/api/user-likes/is-liked', {
+          target_type: 'comment',
+          target_id: commentId
+        })
+        if (statusRes.code === 200) {
+          commentLikes.value.set(commentId, !!statusRes.data?.is_liked)
+          commentLikeCounts.value.set(commentId, statusRes.data?.count || 0)
+        }
+      }
     } else {
-      commentLikeStatus[cid] = currentStatus
-      commentLikeCounts[cid] = currentCount
-      toast.error(msg || '操作失败')
+      commentLikes.value.set(commentId, oldState)
+      commentLikeCounts.value.set(commentId, oldCount)
+      toast.error(res.msg || '操作失败')
     }
   } catch (err) {
-    commentLikeStatus[cid] = currentStatus
-    commentLikeCounts[cid] = currentCount
-    toast.error(err.message || '操作失败，请稍后重试')
-  } finally {
-    likeLoadingIds.value.delete(cid)
+    commentLikes.value.set(commentId, oldState)
+    commentLikeCounts.value.set(commentId, oldCount)
+    console.error('评论点赞失败:', err)
   }
 }
 
-// ====================== 监听 ======================
-watch(() => props.bindId, (newId) => {
-  if (newId && commentShow.value) {
-    loadComments(true)
-  }
-}, { immediate: true })
+const initLikeData = async () => {
+  const allIds = []
+  commentList.value.forEach(c => {
+    if (c.id) allIds.push(c.id)
+    if (c.replies) {
+      c.replies.forEach(r => {
+        if (r.id) allIds.push(r.id)
+      })
+    }
+  })
 
-watch(commentShow, (show) => {
-  if (show && props.bindId) {
-    loadComments(true)
+  if (!allIds.length) return
+
+  if (props.isLogin) {
+    await Promise.all(allIds.map(async (id) => {
+      try {
+        const res = await request.get('/api/user-likes/is-liked', {
+          target_type: 'comment',
+          target_id: id
+        })
+        if (res.code === 200) {
+          commentLikes.value.set(id, !!res.data?.is_liked)
+          commentLikeCounts.value.set(id, res.data?.count || 0)
+        }
+      } catch (err) {
+        // ignore
+      }
+    }))
+  } else {
+    try {
+      const res = await request.get('/api/user-likes/counts', {
+        target_type: 'comment',
+        target_ids: allIds
+      })
+      if (res.code === 200 && res.data?.counts) {
+        allIds.forEach(id => {
+          commentLikeCounts.value.set(id, res.data.counts[String(id)] || 0)
+        })
+      }
+    } catch (err) {
+      // ignore
+    }
   }
+}
+
+const loadMore = async () => {
+  currentPage.value++
+  await loadComments()
+}
+
+watch(() => props.momentId, () => {
+  currentPage.value = 1
+  commentList.value = []
+  loadComments(true)
 })
 
-// 组件卸载，中断请求，防止内存泄漏
-onUnmounted(() => {
-  if (loadCommentsAbort) loadCommentsAbort.abort()
+onMounted(() => {
+  loadComments(true)
 })
+
+defineExpose({ loadComments })
 </script>
 
 <style scoped>
-/* 样式只微调，结构不变，你原有样式全部保留 */
-.comments-section {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+.wx-comments {
+  width: 100%;
 }
 
-.comment-input-wrapper {
+/* 顶部操作栏 */
+.wx-comments-bar {
   display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.comment-input {
-  flex-grow: 1;
-  padding: 8px 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 20px;
-  font-size: 14px;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-.comment-input:focus {
-  border-color: #4f46e5;
-}
-
-.comment-submit-btn {
-  padding: 8px 16px;
-  background-color: #4f46e5;
-  color: #fff;
-  border: none;
-  border-radius: 20px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.comment-submit-btn:disabled {
-  background-color: #d1d5db;
-  cursor: not-allowed;
-}
-
-.comments-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.comment-item {
-  display: flex;
-  gap: 8px;
-}
-
-.comment-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.comment-content {
-  flex-grow: 1;
-  min-width: 0;
-}
-
-.comment-header {
-  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bs-border-color-translucent);
 }
 
-.comment-nickname {
-  font-weight: 500;
+.wx-comments-count {
   font-size: 13px;
-  color: #374151;
+  color: #888;
 }
 
-.comment-time {
-  font-size: 12px;
-  color: #9ca3af;
+.wx-comments-count.wx-no-comment {
+  color: #aaa;
+  font-style: italic;
 }
 
-.comment-text {
-  font-size: 14px;
-  line-height: 1.5;
-  margin-bottom: 6px;
-  word-break: break-word;
-}
-
-.comment-actions {
-  display: flex;
-  gap: 16px;
-}
-
-.comment-action-btn {
-  display: flex;
+.wx-comment-toggle-btn {
+  display: inline-flex;
   align-items: center;
   gap: 4px;
   background: none;
   border: none;
-  font-size: 12px;
-  color: #6b7280;
-  cursor: pointer;
-  padding: 4px 0;
-  transition: color 0.2s;
-}
-
-.comment-action-btn:hover:not(:disabled) {
-  color: #4f46e5;
-}
-
-.comment-action-btn.liked {
-  color: #ef4444;
-}
-
-.comment-replies {
-  margin-top: 8px;
-  padding-left: 44px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.reply-item {
-  display: flex;
-  gap: 6px;
-}
-
-.reply-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.reply-content {
-  flex-grow: 1;
-  min-width: 0;
-}
-
-.reply-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 2px;
-}
-
-.reply-time {
-  font-size: 11px;
-  color: #9ca3af;
-}
-
-.reply-text {
   font-size: 13px;
-  line-height: 1.4;
-  margin-bottom: 4px;
-  word-break: break-word;
+  color: #576b95;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.15s;
 }
 
-.reply-to {
-  color: #4f46e5;
+.wx-comment-toggle-btn:hover {
+  color: #07c160;
+  background: var(--bs-tertiary-bg);
+}
+
+.wx-comment-toggle-btn i {
+  font-size: 14px;
+}
+
+/* 输入区 */
+.wx-comment-input-wrap {
+  margin-bottom: 12px;
+}
+
+.wx-reply-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #576b95;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+
+.wx-reply-hint i {
+  font-size: 14px;
+  color: var(--bs-secondary-color);
+}
+
+.wx-reply-name {
   font-weight: 500;
 }
 
-.reply-actions {
-  display: flex;
-  gap: 12px;
+.wx-comment-input {
+  width: 100%;
+  border: 1px solid var(--bs-border-color);
+  background: var(--bs-body-bg);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: none;
+  min-height: 36px;
+  max-height: 120px;
+  color: var(--bs-body-color);
 }
 
-.reply-action-btn {
+.wx-comment-input:focus {
+  outline: none;
+  border-color: #07c160;
+}
+
+.wx-input-actions {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.wx-input-btn {
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: var(--bs-secondary-color);
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.wx-input-btn:hover,
+.wx-input-btn.active {
+  color: #07c160;
+}
+
+.wx-send-btn {
+  background: #07c160;
+  color: #fff;
+  border: none;
+  padding: 4px 16px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.wx-send-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.wx-send-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wx-send-btn.small {
+  padding: 3px 12px;
+  font-size: 12px;
+}
+
+/* OwO 表情面板 */
+.wx-emoji-panel {
+  margin-top: 8px;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.wx-emoji-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--bs-border-color);
+  background: var(--bs-tertiary-bg);
+}
+
+.wx-emoji-tab {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--bs-secondary-color);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+
+.wx-emoji-tab:hover {
+  color: var(--bs-body-color);
+}
+
+.wx-emoji-tab.active {
+  color: #07c160;
+  border-bottom-color: #07c160;
+  font-weight: 500;
+}
+
+.wx-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  padding: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.wx-emoji-item {
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 4px;
+  line-height: 1;
+  transition: background 0.1s;
+}
+
+.wx-emoji-item:hover {
+  background: var(--bs-tertiary-bg);
+}
+
+/* 登录提示 */
+.wx-login-prompt {
+  text-align: center;
+  font-size: 13px;
+  color: #576b95;
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+.wx-login-prompt:hover {
+  text-decoration: underline;
+}
+
+/* 评论列表 */
+.wx-comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wx-comments-header {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bs-border-color, #e5e5e5);
+  margin-bottom: 4px;
+}
+
+.wx-comments-title {
+  font-size: 13px;
+  color: #888;
+}
+
+.wx-comment-item {
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.wx-comment-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--bs-body-color);
+  word-break: break-word;
+}
+
+.wx-comment-author {
+  color: #576b95;
+  font-weight: 500;
+}
+
+.wx-comment-text {
+  color: var(--bs-body-color);
+}
+
+/* 回复列表 */
+.wx-replies {
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: var(--bs-tertiary-bg, #f5f5f5);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wx-reply-item {
+  padding: 2px 0;
+}
+
+.wx-reply-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--bs-body-color);
+  word-break: break-word;
+}
+
+.wx-reply-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* 底部操作栏 */
+.wx-comment-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.wx-like-action,
+.wx-reply-action {
+  display: inline-flex;
   align-items: center;
   gap: 3px;
   background: none;
   border: none;
-  font-size: 11px;
-  color: #6b7280;
+  font-size: 12px;
+  color: var(--bs-secondary-color);
   cursor: pointer;
-  padding: 2px 0;
-  transition: color 0.2s;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 0.15s;
 }
 
-.reply-action-btn:hover:not(:disabled) {
-  color: #4f46e5;
+.wx-like-action:hover,
+.wx-reply-action:hover {
+  color: #576b95;
 }
 
-.reply-action-btn.liked {
-  color: #ef4444;
+.wx-like-action.active {
+  color: #fa5151;
 }
 
-.reply-input-wrapper {
+.wx-like-action i {
+  font-size: 12px;
+}
+
+.wx-dot {
+  color: var(--bs-secondary-color);
+  font-size: 12px;
+}
+
+/* 加载更多 */
+.wx-load-more {
   display: flex;
-  gap: 6px;
-  margin-top: 8px;
-  padding-left: 44px;
-}
-
-.sub-reply-input-wrapper {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-  padding-left: 0;
-}
-
-.reply-input {
-  flex-grow: 1;
-  padding: 6px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
   font-size: 13px;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-.reply-input:focus {
-  border-color: #4f46e5;
-}
-
-.reply-submit-btn {
-  padding: 6px 12px;
-  background-color: #4f46e5;
-  color: #fff;
-  border: none;
-  border-radius: 16px;
-  font-size: 13px;
+  color: #576b95;
   cursor: pointer;
-  transition: background-color 0.2s;
 }
 
-.reply-submit-btn:disabled {
-  background-color: #d1d5db;
-  cursor: not-allowed;
+.wx-load-more:hover {
+  text-decoration: underline;
 }
 
-.load-more-wrapper {
-  text-align: center;
-  padding: 12px 0;
+.wx-comment-more-count {
+  font-size: 12px;
+  color: var(--bs-secondary-color);
 }
 
-.load-more-btn {
-  padding: 8px 24px;
-  background-color: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 20px;
-  font-size: 13px;
-  color: #6b7280;
-  cursor: pointer;
-  transition: all 0.2s;
-}
+/* 移动端 */
+@media (max-width: 768px) {
+  .wx-comment-input {
+    font-size: 13px;
+  }
 
-.load-more-btn:hover:not(:disabled) {
-  border-color: #4f46e5;
-  color: #4f46e5;
-}
+  .wx-comment-item {
+    font-size: 13px;
+  }
 
-.load-more-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+  .wx-comment-footer {
+    gap: 4px;
+  }
+
+  .wx-emoji-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
 }
 </style>

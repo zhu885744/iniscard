@@ -1,313 +1,652 @@
 <template>
-  <div class="moment-card card rounded-2xl shadow-sm mb-4 overflow-hidden">
-    <div class="card-body p-4">
-      <!-- 头部：头像、昵称、时间、编辑/删除按钮 -->
-      <div class="d-flex align-items-center gap-3 mb-3">
-        <img
-          :src="authorAvatar"
-          class="img-fluid rounded-circle moment-avatar"
-          alt="avatar"
-          loading="lazy"
-        />
-        <div class="flex-grow-1">
-          <router-link
-            :to="`/author/${authorId}`"
-            class="fw-semibold text-body text-primary text-decoration-none"
+  <div class="wx-moment">
+    <div class="wx-moment-inner">
+      <!-- 左侧头像 -->
+      <div class="wx-avatar-wrap">
+        <router-link :to="`/author/${authorId}`" class="wx-avatar-link">
+          <img
+            :src="authorAvatar"
+            class="wx-avatar"
+            :alt="authorName"
+          />
+        </router-link>
+      </div>
+
+      <!-- 右侧内容 -->
+      <div class="wx-content">
+        <!-- 昵称 -->
+        <router-link
+          :to="`/author/${authorId}`"
+          class="wx-nickname"
+        >{{ authorName }}</router-link>
+
+        <!-- 动态内容 -->
+        <div class="wx-text" @click="goDetail">{{ moment.content }}</div>
+
+        <!-- 图片 -->
+        <div v-if="imageList.length > 0" class="wx-images" :class="'img-grid-' + getGridType(imageList.length)">
+          <div
+            v-for="(img, idx) in imageList"
+            :key="idx"
+            class="wx-img-wrap"
+            @click.stop="openImage(idx)"
           >
-            {{ authorNickname }}
-          </router-link>
-          <div class="text-muted text-xs">{{ createTimeText }}</div>
+            <img :src="img" class="wx-img" />
+          </div>
         </div>
-        <div v-if="isOwner" class="d-flex gap-1">
+
+        <!-- 位置 -->
+        <div v-if="moment.location" class="wx-location">
+          <i class="bi bi-geo-alt"></i>{{ moment.location }}
+        </div>
+
+        <!-- 时间 + 点赞数 + 更多按钮 -->
+        <div class="wx-meta">
+          <div class="wx-meta-info">
+            <span class="wx-time">{{ formatTime(moment.create_time) }}</span>
+            <span v-if="likeCount > 0" class="wx-meta-count">
+              <i class="bi bi-heart-fill"></i>{{ likeCount }}
+            </span>
+          </div>
           <button
-            type="button"
-            class="btn btn-outline-secondary btn-xs"
-            @click="handleEdit"
+            class="wx-more-btn"
+            @click.stop="toggleActionPanel"
           >
-            <i class="bi bi-pencil"></i>
+            <i class="bi bi-three-dots"></i>
           </button>
+        </div>
+
+        <!-- 操作面板 -->
+        <div
+          v-if="showActionPanel"
+          class="wx-action-panel"
+          @click.stop
+        >
           <button
-            type="button"
-            class="btn btn-outline-danger btn-xs"
-            @click="handleDelete"
+            class="wx-action-item"
+            :class="{ active: isLiked }"
+            @click="handleLike"
           >
-            <i class="bi bi-trash"></i>
+            <i :class="isLiked ? 'bi bi-heart-fill' : 'bi bi-heart'"></i>
+            <span>赞</span>
+            <span v-if="likeCount > 0" class="wx-action-count">{{ likeCount }}</span>
           </button>
-        </div>
-      </div>
-
-      <!-- 动态内容 -->
-      <p class="moment-content text-body text-sm mb-3 leading-relaxed">
-        {{ moment.content }}
-      </p>
-
-      <!-- 图片网格 -->
-      <div v-if="moment.images && moment.images.length > 0" class="moment-images-container">
-        <div :class="gridClass" class="moment-images-grid">
-          <a
-            v-for="(img, index) in displayImages"
-            :key="index"
-            :href="img"
-            :data-fancybox="fancyboxGroupKey"
-            :data-caption="`${index + 1}/${moment.images.length}`"
-            class="moment-img-item"
+          <div class="wx-action-divider"></div>
+          <button
+            class="wx-action-item"
+            @click="handleToggleComments"
           >
-            <img
-              :src="img"
-              class="moment-img"
-              loading="lazy"
-              alt="moment-image"
-            />
-          </a>
+            <i class="bi bi-chat"></i>
+            <span>评论</span>
+            <span v-if="commentCount > 0" class="wx-action-count">{{ commentCount }}</span>
+          </button>
+          <template v-if="isOwner">
+            <div class="wx-action-divider"></div>
+            <button class="wx-action-item" @click="handleEdit">
+              <i class="bi bi-pencil"></i>
+              <span>编辑</span>
+            </button>
+            <div class="wx-action-divider"></div>
+            <button class="wx-action-item danger" @click="handleDelete">
+              <i class="bi bi-trash"></i>
+              <span>删除</span>
+            </button>
+          </template>
         </div>
-      </div>
 
-      <!-- 位置信息 -->
-      <div v-if="moment.location" class="d-flex align-items-center text-muted text-xs mb-3">
-        <i class="bi bi-geo-alt me-1"></i>
-        {{ moment.location }}
+        <!-- 草稿标识 -->
+        <span v-if="moment.status === 0" class="wx-draft-tag">草稿</span>
       </div>
+    </div>
 
-      <!-- 操作栏 -->
-      <div class="d-flex align-items-center gap-4 pt-3 border-top border-gray-100">
-        <button
-          v-if="!hideCommentBtn"
-          type="button"
-          :class="[
-            'btn btn-link btn-sm d-flex align-items-center gap-1 p-0',
-            commentExpanded ? 'text-primary' : 'text-muted'
-          ]"
-          @click="handleToggleComment"
-        >
-          <i class="bi bi-chat"></i>
-          <span>{{ moment.comment_count || 0 }}</span>
-        </button>
-        <button
-          type="button"
-          :class="[
-            'btn btn-link btn-sm d-flex align-items-center gap-1 p-0',
-            likeStatus ? 'text-red-500' : 'text-muted'
-          ]"
-          @click="handleLike"
-        >
-          <i :class="['bi', likeStatus ? 'bi-heart-fill' : 'bi-heart']"></i>
-          <span>{{ likeCount || 0 }}</span>
-        </button>
-        <button
-          type="button"
-          :class="[
-            'btn btn-link btn-sm d-flex align-items-center gap-1 p-0',
-            collectStatus ? 'text-yellow-500' : 'text-muted'
-          ]"
-          @click="handleCollect"
-        >
-          <i :class="['bi', collectStatus ? 'bi-star-fill' : 'bi-star']"></i>
-          <span>{{ collectCount || 0 }}</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-link text-muted btn-sm d-flex align-items-center gap-1 p-0 ms-auto"
-          @click="handleShare"
-        >
-          <i class="bi bi-share"></i>
-          <span>分享</span>
-        </button>
-      </div>
-
-      <!-- 点赞提示 -->
-      <div
-        v-if="moment.likes && moment.likes > 0"
-        class="mt-3 pt-3 border-top border-gray-100"
-      >
-        <div class="d-flex align-items-center gap-1">
-          <span class="text-sm"><i class="bi bi-heart-fill text-red-500"></i></span>
-          <span class="text-muted text-xs">{{ likeCount }} 人觉得很赞</span>
-        </div>
-      </div>
-
-      <!-- 评论插槽 -->
-      <slot name="comments"></slot>
+    <!-- 评论区（内嵌） -->
+    <div v-if="showComments" class="wx-comments-section">
+      <CommentList
+        :moment-id="moment.id"
+        :is-login="isLogin"
+        :is-dark-mode="isDarkMode"
+        @comment-added="onCommentAdded"
+        ref="commentListRef"
+      />
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { request } from '@/utils/network'
+import { useCommStore } from '@/store/comm'
+import { toast } from '@/utils/app'
 import utils from '@/utils/utils'
-
-// ====================== 常量统一管理 ======================
-const CONST = {
-  DEFAULT_AVATAR: '/static/avatar.png',
-  MAX_IMAGE_COUNT: 9
-}
+import CommentList from './CommentList.vue'
 
 const props = defineProps({
   moment: {
     type: Object,
     required: true
   },
-  likeStatus: {
+  isLogin: {
     type: Boolean,
     default: false
   },
-  collectStatus: {
-    type: Boolean,
-    default: false
-  },
-  likeCount: {
-    type: Number,
-    default: 0
-  },
-  collectCount: {
-    type: Number,
-    default: 0
-  },
-  isOwner: {
-    type: Boolean,
-    default: false
-  },
-  commentExpanded: {
-    type: Boolean,
-    default: false
-  },
-  hideCommentBtn: {
+  isDarkMode: {
     type: Boolean,
     default: false
   }
 })
 
-const emit = defineEmits([
-  'like',
-  'collect',
-  'share',
-  'toggle-comment',
-  'edit',
-  'delete'
-])
+const emit = defineEmits(['edit', 'delete', 'toggleComments', 'commentAdded'])
 
-// 快捷取值计算属性，消除模板大量可选链
-const authorInfo = computed(() => props.moment.result?.author || {})
-const authorAvatar = computed(() => authorInfo.value.avatar || CONST.DEFAULT_AVATAR)
-const authorNickname = computed(() => authorInfo.value.nickname || '未知用户')
-const authorId = computed(() => authorInfo.value.id)
-const createTimeText = computed(() => formatTime(props.moment.create_time))
+const router = useRouter()
+const store = useCommStore()
+const commentListRef = ref(null)
 
-// fancybox 分组唯一标识，隔离不同动态预览组
-const fancyboxGroupKey = computed(() => `moment-${props.moment.id}`)
-// 最多展示9张图片
-const displayImages = computed(() => (props.moment.images || []).slice(0, CONST.MAX_IMAGE_COUNT))
+const isLiked = ref(false)
+const isCollected = ref(false)
+const likeCount = ref(0)
+const collectCount = ref(0)
+const commentCount = ref(0)
+const showActionPanel = ref(false)
+const showComments = ref(true)
 
-// 图片网格class优化，消除超长三元
-const gridClass = computed(() => {
-  const len = displayImages.value.length
-  if (len === 1) return 'moment-grid-1'
-  if (len === 2 || len === 4) return 'moment-grid-2'
-  return 'moment-grid-3'
+const authorId = computed(() => props.moment.result?.author?.id || props.moment.uid)
+const authorName = computed(() => props.moment.result?.author?.nickname || '匿名用户')
+const authorAvatar = computed(() => props.moment.result?.author?.avatar || 'https://picsum.photos/80/80')
+
+const isOwner = computed(() => {
+  if (!props.isLogin) return false
+  const user = store.login?.user
+  return user && String(user.id) === String(authorId.value)
 })
 
-// ====================== 工具函数 ======================
-function formatTime(timestamp) {
-  if (utils.is.empty(timestamp)) return ''
-  return utils.time.nature(timestamp, 5)
+const imageList = computed(() => {
+  const images = props.moment.images
+  if (!images) return []
+  if (Array.isArray(images)) return images.filter(Boolean)
+  if (typeof images === 'string') return images.split(',').map(s => s.trim()).filter(Boolean)
+  return []
+})
+
+const getGridType = (count) => {
+  if (count === 1) return '1'
+  if (count <= 3) return '3'
+  if (count <= 4) return '4'
+  return '9'
 }
 
-// ====================== 事件封装（方便后续增加防抖、loading拦截） ======================
-const handleEdit = () => emit('edit', props.moment)
-const handleDelete = () => emit('delete', props.moment)
-const handleToggleComment = () => emit('toggle-comment', props.moment)
-const handleLike = () => emit('like', props.moment)
-const handleCollect = () => emit('collect', props.moment)
-const handleShare = () => emit('share', props.moment)
+const formatTime = (timestamp) => {
+  if (!timestamp) return ''
+  return utils.natureTime(timestamp, 5)
+}
 
-// ====================== Fancybox 修复：避免重复绑定 ======================
-let fancyboxInstance = null
-onMounted(() => {
-  if (!window.Fancybox) return
-  // 只绑定当前组件内分组，全局不会冲突
-  fancyboxInstance = window.Fancybox.bind(`[data-fancybox="${fancyboxGroupKey.value}"]`, {
-    Hash: false,
-    Thumbs: { autoStart: false }
-  })
-})
+const goDetail = () => {
+  router.push(`/moments/${props.moment.id}`)
+}
 
-// 组件卸载销毁预览绑定，防止内存泄漏、重复绑定
-onUnmounted(() => {
-  if (fancyboxInstance) {
-    fancyboxInstance.destroy()
-    fancyboxInstance = null
+const openImage = (idx) => {
+  if (window.Fancybox) {
+    const gallery = imageList.value.map((src, i) => ({
+      src,
+      caption: ''
+    }))
+    Fancybox.show(gallery, { startIndex: idx })
   }
+}
+
+const toggleActionPanel = () => {
+  showActionPanel.value = !showActionPanel.value
+}
+
+const handleToggleComments = () => {
+  showActionPanel.value = false
+  showComments.value = !showComments.value
+  emit('toggleComments', props.moment.id)
+}
+
+const handleEdit = () => {
+  showActionPanel.value = false
+  emit('edit', props.moment)
+}
+
+const handleDelete = async () => {
+  showActionPanel.value = false
+  if (!confirm('确定要删除这条动态吗？')) return
+
+  try {
+    const res = await request.delete('/api/moments/remove', {
+      data: { ids: String(props.moment.id) }
+    })
+    if (res.code === 200) {
+      toast.success('删除成功')
+      emit('delete', props.moment.id)
+    } else {
+      toast.error(res.msg || '删除失败')
+    }
+  } catch (err) {
+    console.error('删除失败:', err)
+    toast.error('删除失败')
+  }
+}
+
+const handleLike = async () => {
+  if (!props.isLogin) {
+    store.switchAuth('login', true)
+    return
+  }
+
+  const oldState = isLiked.value
+  const oldCount = likeCount.value
+
+  isLiked.value = !oldState
+  likeCount.value = oldState ? Math.max(0, oldCount - 1) : oldCount + 1
+
+  try {
+    const apiPath = oldState ? '/api/user-likes/unlike' : '/api/user-likes/like'
+    const method = oldState ? request.put : request.post
+    const res = await method(apiPath, {
+      target_type: 'moment',
+      target_id: props.moment.id
+    })
+    if (res.code === 200) {
+      showActionPanel.value = false
+      await refreshCounts()
+    } else {
+      isLiked.value = oldState
+      likeCount.value = oldCount
+      toast.error(res.msg || '操作失败')
+    }
+  } catch (err) {
+    isLiked.value = oldState
+    likeCount.value = oldCount
+    console.error('点赞失败:', err)
+  }
+}
+
+const refreshCounts = async () => {
+  const momentId = props.moment.id
+  try {
+    const requests = []
+    if (props.isLogin) {
+      requests.push(
+        request.get('/api/user-likes/is-liked', {
+          target_type: 'moment', target_id: momentId
+        }).then(res => {
+          if (res.code === 200) {
+            isLiked.value = !!res.data?.is_liked
+            likeCount.value = res.data?.count || 0
+          }
+        })
+      )
+      requests.push(
+        request.get('/api/user-collects/is-collected', {
+          target_type: 'moment', target_id: momentId
+        }).then(res => {
+          if (res.code === 200) {
+            isCollected.value = !!res.data?.is_collected
+            collectCount.value = res.data?.count || 0
+          }
+        })
+      )
+    } else {
+      requests.push(
+        request.get('/api/user-likes/counts', {
+          target_type: 'moment', target_ids: [momentId]
+        }).then(res => {
+          if (res.code === 200 && res.data?.counts) {
+            likeCount.value = res.data.counts[String(momentId)] || 0
+          }
+        })
+      )
+      requests.push(
+        request.get('/api/user-collects/counts', {
+          target_type: 'moment', target_ids: [momentId]
+        }).then(res => {
+          if (res.code === 200 && res.data?.counts) {
+            collectCount.value = res.data.counts[String(momentId)] || 0
+          }
+        })
+      )
+    }
+    requests.push(
+      request.get('/api/moments/comment_count', { bind_id: momentId }).then(res => {
+        if (res.code === 200) {
+          commentCount.value = res.data || 0
+        }
+      })
+    )
+    await Promise.all(requests)
+  } catch (err) {
+    console.error('刷新数量失败:', err)
+  }
+}
+
+const batchLoadActions = async () => {
+  await refreshCounts()
+}
+
+const onCommentAdded = () => {
+  refreshCounts()
+  emit('commentAdded')
+}
+
+const handleClickOutside = (event) => {
+  if (showActionPanel.value && !event.target.closest('.wx-meta') && !event.target.closest('.wx-action-panel')) {
+    showActionPanel.value = false
+  }
+}
+
+onMounted(() => {
+  batchLoadActions()
+  document.addEventListener('click', handleClickOutside)
 })
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside)
+})
+
+defineExpose({ refreshCounts, batchLoadActions })
 </script>
 
 <style scoped>
-.moment-card {
-  width: 100%;
+.wx-moment {
+  padding: 0;
 }
 
-.moment-avatar {
-  width: 50px;
+.wx-moment-inner {
+  display: flex;
+  gap: 12px;
 }
 
-/* 动态内容换行 */
-.moment-content {
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  word-break: break-word;
+/* 左侧头像 */
+.wx-avatar-wrap {
+  flex-shrink: 0;
 }
 
-.moment-images-container {
-  margin-bottom: 12px;
-}
-
-.moment-images-grid {
-  display: grid;
-  width: fit-content;
-  gap: 2px;
-}
-
-.moment-grid-1 {
-  grid-template-columns: 1fr;
-}
-
-.moment-grid-2 {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.moment-grid-3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.moment-img-item {
-  overflow: hidden;
-  cursor: pointer;
+.wx-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  object-fit: cover;
   display: block;
 }
 
-.moment-img {
+.wx-avatar-link {
+  text-decoration: none;
+}
+
+/* 右侧内容 */
+.wx-content {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.wx-nickname {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 600;
+  color: #576b95;
+  text-decoration: none;
+  margin-bottom: 4px;
+}
+
+.wx-nickname:hover {
+  text-decoration: underline;
+}
+
+.wx-text {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--bs-body-color);
+  word-break: break-word;
+  white-space: pre-wrap;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+/* 图片网格 */
+.wx-images {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.wx-images.img-grid-1 {
+  grid-template-columns: 1fr;
+  max-width: 260px;
+}
+
+.wx-images.img-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 280px;
+}
+
+.wx-images.img-grid-4 {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 280px;
+}
+
+.wx-images.img-grid-9 {
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 320px;
+}
+
+.wx-img-wrap {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--bs-secondary-bg);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.img-grid-1 .wx-img-wrap {
+  aspect-ratio: auto;
+  max-height: 260px;
+}
+
+.wx-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.2s ease;
+  display: block;
 }
 
-.moment-img:hover {
-  transform: scale(1.03);
-}
-
-/* 单图特殊样式 */
-:deep(.moment-grid-1 .moment-img-item) {
-  max-width: 180px;
-  max-height: 180px;
-}
-:deep(.moment-grid-1 .moment-img) {
+.img-grid-1 .wx-img {
+  max-height: 260px;
+  width: auto;
   object-fit: contain;
 }
 
-/* 双图/三图格子统一尺寸 */
-:deep(.moment-grid-2 .moment-img-item),
-:deep(.moment-grid-3 .moment-img-item) {
-  aspect-ratio: 1;
-  width: 90px;
-  height: 90px;
+/* 位置 */
+.wx-location {
+  font-size: 12px;
+  color: #576b95;
+  margin-bottom: 6px;
+}
+
+.wx-location i {
+  margin-right: 2px;
+}
+
+/* 元信息 */
+.wx-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.wx-meta-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wx-time {
+  font-size: 12px;
+  color: var(--bs-secondary-color);
+}
+
+.wx-meta-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: #fa5151;
+}
+
+.wx-meta-count i {
+  font-size: 12px;
+}
+
+.wx-more-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--bs-secondary-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.wx-more-btn:hover {
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+}
+
+.wx-more-btn i {
+  font-size: 14px;
+}
+
+/* 操作面板 */
+.wx-action-panel {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: var(--bs-tertiary-bg);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  z-index: 10;
+  animation: slideDown 0.15s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wx-action-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: var(--bs-body-color);
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.wx-action-item:hover {
+  background: var(--bs-secondary-bg);
+}
+
+.wx-action-item.active {
+  color: #fa5151;
+}
+
+.wx-action-item.danger {
+  color: var(--bs-danger);
+}
+
+.wx-action-count {
+  font-size: 12px;
+  color: var(--bs-secondary-color);
+}
+
+.wx-action-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--bs-border-color);
+  margin: 0 2px;
+}
+
+/* 草稿标签 */
+.wx-draft-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 11px;
+  background: var(--bs-warning);
+  color: var(--bs-dark);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+
+/* 评论区 */
+.wx-comments-section {
+  background: var(--bs-secondary-bg);
+  border-radius: 6px;
+  margin-top: 8px;
+  padding: 8px 12px;
+}
+
+/* 分隔线 */
+.wx-divider {
+  height: 8px;
+  border-bottom: 1px solid var(--bs-border-color-translucent);
+  margin-top: 8px;
+}
+
+/* 移动端 */
+@media (max-width: 768px) {
+  .wx-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .wx-text {
+    font-size: 14px;
+  }
+
+  .wx-images.img-grid-1 {
+    max-width: 240px;
+  }
+
+  .wx-images.img-grid-3 {
+    max-width: 260px;
+  }
+
+  .wx-images.img-grid-9 {
+    max-width: 280px;
+  }
+
+  .img-grid-1 .wx-img-wrap,
+  .img-grid-1 .wx-img {
+    max-height: 240px;
+  }
+
+  .wx-nickname {
+    font-size: 14px;
+  }
 }
 </style>
