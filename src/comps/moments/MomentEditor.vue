@@ -34,12 +34,15 @@
             type="button"
             class="btn btn-outline-primary btn-sm"
             @click="handleUploadImage"
-            :disabled="uploadingImage"
+            :disabled="uploadingImage || imageList.length >= MAX_IMAGES"
           >
             <i class="bi" :class="uploadingImage ? 'bi-arrow-clockwise spin' : 'bi-image'"></i>
             {{ uploadingImage ? '上传中...' : '添加图片' }}
           </button>
-          <small class="text-muted">支持多张图片</small>
+          <small class="text-muted">
+            最多 {{ MAX_IMAGES }} 张
+            <span v-if="imageList.length > 0" class="ms-1">{{ imageList.length }}/{{ MAX_IMAGES }}</span>
+          </small>
         </div>
 
         <!-- 图片预览 -->
@@ -70,7 +73,7 @@
               placeholder="输入图片URL..."
               @keyup.enter="addImageUrl"
             />
-            <button class="btn btn-outline-primary" @click="addImageUrl" :disabled="!newImageUrl.trim()">
+            <button class="btn btn-outline-primary" @click="addImageUrl" :disabled="!newImageUrl.trim() || imageList.length >= MAX_IMAGES">
               添加
             </button>
             <button class="btn btn-outline-secondary" @click="showImageUrlInput = false">
@@ -84,11 +87,13 @@
       <div class="mb-3">
         <div class="input-group input-group-sm">
           <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
-          <input
-            v-model="formData.location"
-            type="text"
-            class="form-control"
-            placeholder="添加位置信息（可选）"
+          <v-region-selects
+            v-model="regionValues"
+            :city="false"
+            :area="false"
+            :town="false"
+            class="flex-grow-1"
+            @change="handleRegionChange"
           />
         </div>
       </div>
@@ -132,6 +137,8 @@ const props = defineProps({
 
 const emit = defineEmits(['published', 'draftSaved', 'cancelEdit'])
 
+const MAX_IMAGES = 9
+
 // 表单数据
 const formData = ref({
   content: '',
@@ -143,6 +150,7 @@ const isSubmitting = ref(false)
 const uploadingImage = ref(false)
 const showImageUrlInput = ref(false)
 const newImageUrl = ref('')
+const regionValues = ref({})
 
 // 是否编辑模式
 const isEditing = computed(() => !!props.editMoment)
@@ -170,6 +178,10 @@ watch(() => props.editMoment, (moment) => {
 // 上传图片
 const handleUploadImage = async () => {
   if (uploadingImage.value) return
+  if (imageList.value.length >= MAX_IMAGES) {
+    toast.warning(`最多只能上传 ${MAX_IMAGES} 张图片`)
+    return
+  }
 
   uploadingImage.value = true
 
@@ -182,6 +194,10 @@ const handleUploadImage = async () => {
       toast.success('图片上传成功')
     }
   } catch (err) {
+    if (err.message === '已取消选择' || err.message === '未选择文件') {
+      // 用户主动取消，不提示错误
+      return
+    }
     console.error('图片上传失败:', err)
     toast.error(err.message || '图片上传失败')
   } finally {
@@ -193,6 +209,11 @@ const handleUploadImage = async () => {
 const addImageUrl = () => {
   const url = newImageUrl.value.trim()
   if (!url) return
+
+  if (imageList.value.length >= MAX_IMAGES) {
+    toast.warning(`最多只能上传 ${MAX_IMAGES} 张图片`)
+    return
+  }
 
   if (!/^https?:\/\//.test(url)) {
     toast.error('请输入有效的图片链接')
@@ -212,6 +233,13 @@ const removeImage = (index) => {
   const currentImages = imageList.value
   currentImages.splice(index, 1)
   formData.value.images = currentImages.join(',')
+}
+
+// 地区选择变化
+const handleRegionChange = (data) => {
+  if (data && data.province) {
+    formData.value.location = data.province.value || ''
+  }
 }
 
 // 保存草稿
@@ -311,6 +339,7 @@ const resetForm = () => {
     images: '',
     location: ''
   }
+  regionValues.value = {}
 }
 
 // 暴露方法供父组件调用

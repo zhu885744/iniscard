@@ -657,13 +657,26 @@ const uploadImage = async (options = {}) => {
     input.type = 'file'
     input.accept = accept
 
+    let settled = false
+
     const cleanup = () => {
       input.removeEventListener('change', handleChange)
-      input.removeEventListener('cancel', cleanup)
-      document.body.removeChild(input)
+      input.removeEventListener('cancel', handleCancel)
+      if (input.parentNode) {
+        document.body.removeChild(input)
+      }
+    }
+
+    const handleCancel = () => {
+      if (settled) return
+      settled = true
+      cleanup()
+      reject(new Error('已取消选择'))
     }
 
     const handleChange = async () => {
+      if (settled) return
+      settled = true
       try {
         if (!input.files || input.files.length === 0) {
           cleanup()
@@ -723,6 +736,7 @@ const uploadImage = async (options = {}) => {
     }
 
     input.addEventListener('change', handleChange)
+    input.addEventListener('cancel', handleCancel)
     document.body.appendChild(input)
     input.click()
   })

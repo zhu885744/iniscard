@@ -48,50 +48,52 @@
               <i class="bi bi-heart-fill"></i>{{ likeCount }}
             </span>
           </div>
-          <button
-            class="wx-more-btn"
-            @click.stop="toggleActionPanel"
-          >
-            <i class="bi bi-three-dots"></i>
-          </button>
-        </div>
+          <div class="wx-more-wrap">
+            <button
+              class="wx-more-btn"
+              @click.stop="toggleActionPanel"
+            >
+              <i class="bi bi-three-dots"></i>
+            </button>
 
-        <!-- 操作面板 -->
-        <div
-          v-if="showActionPanel"
-          class="wx-action-panel"
-          @click.stop
-        >
-          <button
-            class="wx-action-item"
-            :class="{ active: isLiked }"
-            @click="handleLike"
-          >
-            <i :class="isLiked ? 'bi bi-heart-fill' : 'bi bi-heart'"></i>
-            <span>赞</span>
-            <span v-if="likeCount > 0" class="wx-action-count">{{ likeCount }}</span>
-          </button>
-          <div class="wx-action-divider"></div>
-          <button
-            class="wx-action-item"
-            @click="handleToggleComments"
-          >
-            <i class="bi bi-chat"></i>
-            <span>评论</span>
-            <span v-if="commentCount > 0" class="wx-action-count">{{ commentCount }}</span>
-          </button>
-          <template v-if="isOwner">
-            <div class="wx-action-divider"></div>
-            <button class="wx-action-item" @click="handleEdit">
-              <i class="bi bi-pencil"></i>
-              <span>编辑</span>
-            </button>
-            <div class="wx-action-divider"></div>
-            <button class="wx-action-item danger" @click="handleDelete">
-              <i class="bi bi-trash"></i>
-              <span>删除</span>
-            </button>
-          </template>
+            <!-- 操作面板 -->
+            <div
+              v-if="showActionPanel"
+              class="wx-action-panel"
+              @click.stop
+            >
+              <button
+                class="wx-action-item"
+                :class="{ active: isLiked }"
+                @click="handleLike"
+              >
+                <i :class="isLiked ? 'bi bi-heart-fill' : 'bi bi-heart'"></i>
+                <span>赞</span>
+                <span v-if="likeCount > 0" class="wx-action-count">{{ likeCount }}</span>
+              </button>
+              <div class="wx-action-divider"></div>
+              <button
+                class="wx-action-item"
+                @click="handleToggleComments"
+              >
+                <i class="bi bi-chat"></i>
+                <span>评论</span>
+                <span v-if="commentCount > 0" class="wx-action-count">{{ commentCount }}</span>
+              </button>
+              <template v-if="isOwner">
+                <div class="wx-action-divider"></div>
+                <button class="wx-action-item" @click="handleEdit">
+                  <i class="bi bi-pencil"></i>
+                  <span>编辑</span>
+                </button>
+                <div class="wx-action-divider"></div>
+                <button class="wx-action-item danger" @click="handleDelete">
+                  <i class="bi bi-trash"></i>
+                  <span>删除</span>
+                </button>
+              </template>
+            </div>
+          </div>
         </div>
 
         <!-- 草稿标识 -->
@@ -331,7 +333,7 @@ const onCommentAdded = () => {
 }
 
 const handleClickOutside = (event) => {
-  if (showActionPanel.value && !event.target.closest('.wx-meta') && !event.target.closest('.wx-action-panel')) {
+  if (showActionPanel.value && !event.target.closest('.wx-more-wrap')) {
     showActionPanel.value = false
   }
 }
@@ -436,7 +438,6 @@ defineExpose({ refreshCounts, batchLoadActions })
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  background: var(--bs-secondary-bg);
   border-radius: 4px;
   cursor: pointer;
 }
@@ -515,6 +516,12 @@ defineExpose({ refreshCounts, batchLoadActions })
   transition: all 0.15s;
 }
 
+.wx-more-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 .wx-more-btn:hover {
   background: var(--bs-secondary-bg);
   color: var(--bs-body-color);
@@ -528,7 +535,8 @@ defineExpose({ refreshCounts, batchLoadActions })
 .wx-action-panel {
   position: absolute;
   right: 0;
-  top: 0;
+  top: 100%;
+  margin-top: 4px;
   background: var(--bs-tertiary-bg);
   border-radius: 6px;
   display: flex;
@@ -537,6 +545,7 @@ defineExpose({ refreshCounts, batchLoadActions })
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
   z-index: 10;
   animation: slideDown 0.15s ease;
+  white-space: nowrap;
 }
 
 @keyframes slideDown {

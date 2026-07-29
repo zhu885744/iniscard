@@ -44,7 +44,7 @@
                     {{ state.checkinStatus.checked ? '今日已签到' : '今日未签到' }}
                   </div>
                   <div class="checkin-status-desc">
-                    {{ state.checkinStatus.checked ? `已获得 ${state.checkinStatus.value} 经验值` : '每日签到获得10经验值' }}
+                    {{ state.checkinStatus.checked ? `已获得 ${state.checkinStatus.value} 经验值` : '每日签到获得经验值' }}
                   </div>
                 </div>
               </div>

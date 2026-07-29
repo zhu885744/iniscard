@@ -103,6 +103,12 @@
               ></div>
             </div>
             <p class="exp-desc">{{ levelDesc }}</p>
+            <button
+              class="level-view-btn"
+              @click="showLevelModal = true"
+            >
+              <i class="bi bi-eye"></i> 查看等级体系
+            </button>
           </div>
 
           <!-- 统计数据 -->
@@ -265,6 +271,20 @@
         </div>
       </div>
     </template>
+
+    <!-- 等级弹窗 -->
+    <Teleport to="body">
+      <div v-if="showLevelModal" class="level-modal-overlay" @click.self="showLevelModal = false">
+        <div class="level-modal-content">
+          <LevelDisplay
+            :current-level="levelCurrent"
+            :current-exp="currentExp"
+            :next-level-exp="nextLevelExp"
+            @close="showLevelModal = false"
+          />
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -272,6 +292,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { request, cache } from '@/utils/network'
+import LevelDisplay from '@/comps/custom/LevelDisplay.vue'
 import { useCommStore } from '@/store/comm'
 import { usePageTitle, toast } from '@/utils/app'
 import utils from '@/utils/utils'
@@ -302,6 +323,7 @@ const isFollowed = ref(false)
 const following = ref(false)
 const followingCount = ref(0)
 const followersCount = ref(0)
+const showLevelModal = ref(false)
 
 // 当前登录用户
 const currentUser = computed(() => store.currentUser)
@@ -967,11 +989,69 @@ onMounted(() => {
   font-style: italic;
 }
 
+.level-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px 12px;
+  font-size: 12px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--bs-secondary-color);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.level-view-btn:hover {
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+  border-color: var(--bs-secondary-color);
+}
+
+/* 等级弹窗 */
+.level-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeIn 0.2s ease;
+}
+
+.level-modal-content {
+  background: var(--bs-body-bg);
+  border-radius: 16px;
+  max-width: 900px;
+  width: 90%;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
 /* 统计数据 */
 .profile-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.5rem;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.25rem;
   padding: 1rem 0;
   border-top: 1px solid var(--bs-border-color, rgba(0, 0, 0, 0.1));
   border-bottom: 1px solid var(--bs-border-color, rgba(0, 0, 0, 0.1));
@@ -1204,7 +1284,11 @@ onMounted(() => {
   }
 
   .stat-num {
-    font-size: 1.25rem;
+    font-size: 1.1rem;
+  }
+
+  .stat-text {
+    font-size: 0.7rem;
   }
 
   .article-inner {
