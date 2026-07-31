@@ -148,6 +148,28 @@
                 </button>
               </div>
             </div>
+
+            <!-- 默认头像选择 -->
+            <div class="default-avatars mb-3">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="text-muted small"><i class="bi bi-grid-3x3-gap me-1"></i>默认头像</span>
+              </div>
+              <div class="default-avatars-grid">
+                <button
+                  v-for="(url, idx) in DEFAULT_AVATARS"
+                  :key="idx"
+                  type="button"
+                  class="default-avatar-item"
+                  :class="{ 'is-selected': formData.avatar === url }"
+                  @click="selectDefaultAvatar(url)"
+                  :title="`默认头像 ${idx + 1}`"
+                >
+                  <img :src="url" :alt="`默认头像 ${idx + 1}`" class="default-avatar-img">
+                  <i v-if="formData.avatar === url" class="bi bi-check-circle-fill default-avatar-check"></i>
+                </button>
+              </div>
+            </div>
+
             <button 
               v-if="formData.avatar"
               type="button" 
@@ -301,6 +323,14 @@ import { useCommStore } from '@/store/comm'
 import defaultAvatar from '@/assets/img/avatar.png'
 import Cropper from 'cropperjs'
 import 'cropperjs/dist/cropper.css'
+
+const DEFAULT_AVATARS = [
+  'https://img.zhuxu.asia/tx/1.png',
+  'https://img.zhuxu.asia/tx/2.png',
+  'https://img.zhuxu.asia/tx/3.png',
+  'https://img.zhuxu.asia/tx/4.png',
+  'https://img.zhuxu.asia/tx/5.png'
+]
 
 const store = useCommStore()
 const loading = ref(false)
@@ -502,6 +532,13 @@ const applyCustomAvatar = () => {
   toast.success('头像链接已应用，请点击"保存修改"完成更新')
 }
 
+const selectDefaultAvatar = (url) => {
+  formData.avatar = url
+  showAvatarUrlInput.value = false
+  customAvatarUrl.value = ''
+  toast.success('已选择默认头像，请点击"保存修改"完成更新')
+}
+
 const removeAvatar = () => {
   formData.avatar = ''
   toast.info('头像已移除，请点击"保存修改"完成更新')
@@ -622,6 +659,58 @@ watch(
   transition: all 0.2s ease;
 }
 
+/* 默认头像选择网格 */
+.default-avatars-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.default-avatar-item {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  background: none;
+  border: 2px solid var(--bs-border-color);
+  border-radius: 50%;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.default-avatar-item:hover {
+  border-color: var(--bs-primary);
+  transform: scale(1.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.default-avatar-item.is-selected {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.default-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  background: var(--bs-secondary-bg);
+}
+
+.default-avatar-check {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  font-size: 20px;
+  color: var(--bs-primary);
+  background: var(--bs-body-bg);
+  border-radius: 50%;
+  line-height: 1;
+}
+
 .avatar-image:hover {
   transform: scale(1.05);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
@@ -700,6 +789,15 @@ watch(
 
   .d-flex.gap-2 .btn {
     width: 100%;
+  }
+
+  .default-avatars-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .default-avatar-check {
+    font-size: 16px;
   }
 }
 
