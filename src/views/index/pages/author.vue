@@ -49,6 +49,9 @@
               <p v-if="userInfo.description" class="profile-desc">
                 {{ userInfo.description }}
               </p>
+              <p v-else class="profile-desc profile-desc-placeholder">
+                这家伙很懒，什么都没有写...
+              </p>
               <a
                 v-if="userWebsite?.website?.url"
                 :href="userWebsite.website.url"
@@ -113,23 +116,23 @@
 
           <!-- 统计数据 -->
           <div class="profile-stats">
-            <div class="stat-card" @click="scrollToArticles">
+            <div class="stat-card" :class="{ active: activeTab === 'articles' }" @click="switchTab('articles')">
               <div class="stat-num">{{ articleCount }}</div>
               <div class="stat-text">文章</div>
             </div>
-            <div class="stat-card">
+            <div class="stat-card" :class="{ active: activeTab === 'followers' }" @click="switchTab('followers')">
               <div class="stat-num">{{ followersCount }}</div>
               <div class="stat-text">粉丝</div>
             </div>
-            <div class="stat-card">
+            <div class="stat-card" :class="{ active: activeTab === 'following' }" @click="switchTab('following')">
               <div class="stat-num">{{ followingCount }}</div>
               <div class="stat-text">关注</div>
             </div>
-            <div class="stat-card">
+            <div class="stat-card" :class="{ active: activeTab === 'likes' }" @click="switchTab('likes')">
               <div class="stat-num">{{ likeCount }}</div>
               <div class="stat-text">点赞</div>
             </div>
-            <div class="stat-card">
+            <div class="stat-card" :class="{ active: activeTab === 'collects' }" @click="switchTab('collects')">
               <div class="stat-num">{{ collectCount }}</div>
               <div class="stat-text">收藏</div>
             </div>
@@ -167,7 +170,9 @@
         </div>
       </div>
 
-      <!-- 用户文章列表 -->
+      <!-- 内容区：按 tab 切换 -->
+      <!-- 文章列表 -->
+      <template v-if="activeTab === 'articles'">
       <div class="card shadow-sm border-0">
         <div class="card-header d-flex justify-content-between align-items-center bg-body-tertiary">
           <h5 class="card-title mb-0">
@@ -270,6 +275,321 @@
           </div>
         </div>
       </div>
+      </template>
+
+      <!-- 粉丝列表 -->
+      <template v-else-if="activeTab === 'followers'">
+      <div class="card shadow-sm border-0">
+        <div class="card-header d-flex justify-content-between align-items-center bg-body-tertiary">
+          <h5 class="card-title mb-0">
+            <i class="bi bi-people-fill"></i> 粉丝
+          </h5>
+          <span class="badge rounded-pill text-bg-primary">{{ followersCount }} 人</span>
+        </div>
+        <div v-if="!isSelf" class="card-body text-center py-5">
+          <div class="empty-state">
+            <i class="bi bi-lock"></i>
+            <p class="mt-3 text-muted">粉丝记录仅本人可见</p>
+          </div>
+        </div>
+        <div v-else-if="followersLoading" class="card-body text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="mt-3 text-muted small">正在加载粉丝列表...</p>
+        </div>
+        <template v-else-if="followerList.length > 0">
+          <div class="card-body p-0">
+            <div
+              v-for="(item, index) in followerList"
+              :key="item.id"
+              class="author-social-item"
+              :class="{ 'border-top': index > 0 }"
+              @click="goToUser(item.uid)"
+            >
+              <img :src="item.result?.follower?.avatar || defaultAvatar" class="social-avatar" />
+              <div class="social-main">
+                <div class="social-name">{{ item.result?.follower?.nickname || '未知用户' }}</div>
+                <div v-if="item.result?.follower?.description" class="social-desc">
+                  {{ truncateText(item.result.follower.description, 60) }}
+                </div>
+                <div class="social-time">{{ formatRelativeTime(item.create_time) }}</div>
+              </div>
+              <span class="social-arrow"><i class="bi bi-chevron-right"></i></span>
+            </div>
+          </div>
+        </template>
+        <div v-else class="card-body text-center py-5">
+          <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <p class="mt-3 text-muted">暂无粉丝</p>
+          </div>
+        </div>
+      </div>
+      </template>
+
+      <!-- 关注列表 -->
+      <template v-else-if="activeTab === 'following'">
+      <div class="card shadow-sm border-0">
+        <div class="card-header d-flex justify-content-between align-items-center bg-body-tertiary">
+          <h5 class="card-title mb-0">
+            <i class="bi bi-heart-fill"></i> 关注
+          </h5>
+          <span class="badge rounded-pill text-bg-primary">{{ followingCount }} 人</span>
+        </div>
+        <div v-if="!isSelf" class="card-body text-center py-5">
+          <div class="empty-state">
+            <i class="bi bi-lock"></i>
+            <p class="mt-3 text-muted">关注记录仅本人可见</p>
+          </div>
+        </div>
+        <div v-else-if="followingLoading" class="card-body text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="mt-3 text-muted small">正在加载关注列表...</p>
+        </div>
+        <template v-else-if="followingList.length > 0">
+          <div class="card-body p-0">
+            <div
+              v-for="(item, index) in followingList"
+              :key="item.id"
+              class="author-social-item"
+              :class="{ 'border-top': index > 0 }"
+              @click="goToUser(item.follow_uid)"
+            >
+              <img :src="item.result?.followee?.avatar || defaultAvatar" class="social-avatar" />
+              <div class="social-main">
+                <div class="social-name">{{ item.result?.followee?.nickname || '未知用户' }}</div>
+                <div v-if="item.result?.followee?.description" class="social-desc">
+                  {{ truncateText(item.result.followee.description, 60) }}
+                </div>
+                <div class="social-time">{{ formatRelativeTime(item.create_time) }}</div>
+              </div>
+              <span class="social-arrow"><i class="bi bi-chevron-right"></i></span>
+            </div>
+          </div>
+        </template>
+        <div v-else class="card-body text-center py-5">
+          <div class="empty-state">
+            <i class="bi bi-heart"></i>
+            <p class="mt-3 text-muted">暂无关注</p>
+          </div>
+        </div>
+      </div>
+      </template>
+
+      <!-- 点赞列表 -->
+      <template v-else-if="activeTab === 'likes'">
+      <div class="card shadow-sm border-0">
+        <div class="card-header d-flex justify-content-between align-items-center bg-body-tertiary">
+          <h5 class="card-title mb-0">
+            <i class="bi bi-hand-thumbs-up-fill"></i> 点赞
+          </h5>
+          <span class="badge rounded-pill text-bg-primary">{{ likeCount }} 次</span>
+        </div>
+        <div v-if="!isSelf" class="card-body text-center py-5">
+          <div class="empty-state">
+            <i class="bi bi-lock"></i>
+            <p class="mt-3 text-muted">点赞记录仅本人可见</p>
+          </div>
+        </div>
+        <div v-else-if="likesLoading" class="card-body text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="mt-3 text-muted small">正在加载点赞列表...</p>
+        </div>
+        <template v-else-if="likesList.length > 0">
+          <div class="card-body p-0">
+            <div
+              v-for="(item, index) in likesList"
+              :key="item.id"
+              class="author-article-item"
+              :class="{ 'border-top': index > 0 }"
+              @click="goToLikedContent(item)"
+            >
+              <div class="article-inner">
+                <div class="article-main">
+                  <span class="badge mb-1" :class="targetTypeBadge(item.target_type)">
+                    {{ targetTypeLabel(item.target_type) }}
+                  </span>
+                  <h6 class="article-title">
+                    <template v-if="item._detail?.title">{{ item._detail.title }}</template>
+                    <template v-else-if="item._detail?.content">
+                      {{ truncateText(item._detail.content, 60) }}
+                    </template>
+                    <template
+                      v-else-if="item.target_type === 'user' && item.result?.author?.nickname"
+                      >{{ item.result.author.nickname }}</template
+                    >
+                    <template v-else>{{ item.result?.title || '未知内容' }}</template>
+                  </h6>
+                  <p
+                    v-if="item._detail?.abstract || item._detail?.description"
+                    class="article-desc"
+                  >
+                    {{
+                      truncateText(
+                        item._detail.abstract || item._detail.description || '',
+                        80
+                      )
+                    }}
+                  </p>
+                  <p
+                    v-else-if="
+                      item.target_type === 'comment' && item._detail?.content
+                    "
+                    class="article-desc"
+                  >
+                    {{ truncateText(item._detail.content, 80) }}
+                  </p>
+                  <p
+                    v-else-if="
+                      item.target_type === 'moment' && item._detail?.content
+                    "
+                    class="article-desc"
+                  >
+                    {{ truncateText(item._detail.content, 80) }}
+                  </p>
+                  <div class="article-footer">
+                    <div class="article-meta">
+                      <span class="meta-chip">
+                        <i class="bi bi-clock-fill"></i>
+                        {{ formatRelativeTime(item.create_time) }}
+                      </span>
+                      <span
+                        v-if="item._detail?.views !== undefined"
+                        class="meta-chip"
+                      >
+                        <i class="bi bi-eye-fill"></i>
+                        {{ formatNumber(item._detail.views) }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="article-actions">
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    @click.stop="goToLikedContent(item)"
+                  >
+                    <i class="bi bi-arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+        <div v-else class="card-body text-center py-5">
+          <div class="empty-state">
+            <i class="bi bi-hand-thumbs-up"></i>
+            <p class="mt-3 text-muted">暂无点赞记录</p>
+          </div>
+        </div>
+      </div>
+      </template>
+
+      <!-- 收藏列表 -->
+      <template v-else-if="activeTab === 'collects'">
+      <div class="card shadow-sm border-0">
+        <div class="card-header d-flex justify-content-between align-items-center bg-body-tertiary">
+          <h5 class="card-title mb-0">
+            <i class="bi bi-bookmark-heart-fill"></i> 收藏
+          </h5>
+          <span class="badge rounded-pill text-bg-primary">{{ collectCount }} 个</span>
+        </div>
+        <div v-if="!isSelf" class="card-body text-center py-5">
+          <div class="empty-state">
+            <i class="bi bi-lock"></i>
+            <p class="mt-3 text-muted">收藏记录仅本人可见</p>
+          </div>
+        </div>
+        <div v-else-if="collectsLoading" class="card-body text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="mt-3 text-muted small">正在加载收藏列表...</p>
+        </div>
+        <template v-else-if="collectsList.length > 0">
+          <div class="card-body p-0">
+            <div
+              v-for="(item, index) in collectsList"
+              :key="item.id"
+              class="author-article-item"
+              :class="{ 'border-top': index > 0 }"
+              @click="goToCollectedContent(item)"
+            >
+              <div class="article-inner">
+                <div class="article-main">
+                  <span class="badge mb-1" :class="targetTypeBadge(item.target_type)">
+                    {{ targetTypeLabel(item.target_type) }}
+                  </span>
+                  <h6 class="article-title">
+                    <template v-if="item._detail?.title">{{ item._detail.title }}</template>
+                    <template v-else-if="item._detail?.content">
+                      {{ truncateText(item._detail.content, 60) }}
+                    </template>
+                    <template
+                      v-else-if="item.target_type === 'user' && item.result?.author?.nickname"
+                      >{{ item.result.author.nickname }}</template
+                    >
+                    <template v-else>{{ item.result?.title || '未知内容' }}</template>
+                  </h6>
+                  <p
+                    v-if="item._detail?.abstract || item._detail?.description"
+                    class="article-desc"
+                  >
+                    {{
+                      truncateText(
+                        item._detail.abstract || item._detail.description || '',
+                        80
+                      )
+                    }}
+                  </p>
+                  <p
+                    v-else-if="
+                      item.target_type === 'comment' && item._detail?.content
+                    "
+                    class="article-desc"
+                  >
+                    {{ truncateText(item._detail.content, 80) }}
+                  </p>
+                  <p
+                    v-else-if="
+                      item.target_type === 'moment' && item._detail?.content
+                    "
+                    class="article-desc"
+                  >
+                    {{ truncateText(item._detail.content, 80) }}
+                  </p>
+                  <div class="article-footer">
+                    <div class="article-meta">
+                      <span class="meta-chip">
+                        <i class="bi bi-clock-fill"></i>
+                        {{ formatRelativeTime(item.create_time) }}
+                      </span>
+                      <span
+                        v-if="item._detail?.views !== undefined"
+                        class="meta-chip"
+                      >
+                        <i class="bi bi-eye-fill"></i>
+                        {{ formatNumber(item._detail.views) }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="article-actions">
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    @click.stop="goToCollectedContent(item)"
+                  >
+                    <i class="bi bi-arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+        <div v-else class="card-body text-center py-5">
+          <div class="empty-state">
+            <i class="bi bi-bookmark-heart"></i>
+            <p class="mt-3 text-muted">暂无收藏记录</p>
+          </div>
+        </div>
+      </div>
+      </template>
     </template>
 
     <!-- 等级弹窗 -->
@@ -324,6 +644,16 @@ const following = ref(false)
 const followingCount = ref(0)
 const followersCount = ref(0)
 const showLevelModal = ref(false)
+const activeTab = ref('articles')
+
+const followerList = ref([])
+const followingList = ref([])
+const likesList = ref([])
+const collectsList = ref([])
+const followersLoading = ref(false)
+const followingLoading = ref(false)
+const likesLoading = ref(false)
+const collectsLoading = ref(false)
 
 // 当前登录用户
 const currentUser = computed(() => store.currentUser)
@@ -369,6 +699,82 @@ const userWebsite = computed(() => {
   }
   return jsonData
 })
+
+const switchTab = (tab) => {
+  activeTab.value = tab
+  if (tab === 'articles') {
+    loadArticles()
+  } else if (tab === 'followers') {
+    if (isSelf.value) loadFollowersList()
+  } else if (tab === 'following') {
+    if (isSelf.value) loadFollowingList()
+  } else if (tab === 'likes') {
+    if (isSelf.value) loadLikesList()
+  } else if (tab === 'collects') {
+    if (isSelf.value) loadCollectsList()
+  }
+}
+
+const goToUser = (userId) => {
+  if (!userId || String(userId) === String(authorId.value)) return
+  router.push(`/author/${userId}`)
+}
+
+const goToLikedContent = (item) => {
+  const type = item.target_type
+  const id = item.target_id
+  if (!id) return
+  const detail = item._detail
+  if (type === 'article') {
+    router.push(`/archives/${id}`)
+  } else if (type === 'page') {
+    router.push(`/page/${id}`)
+  } else if (type === 'moment') {
+    router.push(`/moments/${id}`)
+  } else if (type === 'comment') {
+    const bindType = detail?.bind_type
+    const bindId = detail?.bind_id
+    if (bindType === 'article' && bindId) {
+      router.push(`/archives/${bindId}`)
+    } else if (bindType === 'page' && bindId) {
+      router.push(`/page/${bindId}`)
+    } else if (bindType === 'moments' && bindId) {
+      router.push(`/moments/${bindId}`)
+    } else {
+      router.push(`/moments/${id}`)
+    }
+  } else if (type === 'user') {
+    router.push(`/author/${id}`)
+  }
+}
+
+const goToCollectedContent = (item) => {
+  const type = item.target_type
+  const id = item.target_id
+  if (!id) return
+  const detail = item._detail
+  if (type === 'article') {
+    router.push(`/archives/${id}`)
+  } else if (type === 'page') {
+    router.push(`/page/${id}`)
+  } else if (type === 'moment') {
+    router.push(`/moments/${id}`)
+  } else if (type === 'comment') {
+    const bindType = detail?.bind_type
+    const bindId = detail?.bind_id
+    if (bindType === 'article' && bindId) {
+      router.push(`/archives/${bindId}`)
+    } else if (bindType === 'page' && bindId) {
+      router.push(`/page/${bindId}`)
+    } else if (bindType === 'moments' && bindId) {
+      router.push(`/moments/${bindId}`)
+    } else {
+      router.push(`/moments/${id}`)
+    }
+  } else if (type === 'user') {
+    router.push(`/author/${id}`)
+  }
+}
 
 // 滚动到文章列表
 const scrollToArticles = () => {
@@ -729,6 +1135,206 @@ const loadCollectCount = async () => {
   }
 }
 
+const loadFollowersList = async () => {
+  if (!authorId.value) return
+  if (!isSelf.value) return
+  if (followerList.value.length > 0 && !followersLoading.value) return
+  followersLoading.value = true
+  try {
+    const res = await request.get('/api/user-follows/followers', {
+      uid: authorId.value,
+      page: 1,
+      limit: 999
+    })
+    if (res.code === 200 && res.data) {
+      followerList.value = res.data.data || []
+    }
+  } catch (err) {
+    console.error('加载粉丝列表失败:', err)
+    followerList.value = []
+  } finally {
+    followersLoading.value = false
+  }
+}
+
+const loadFollowingList = async () => {
+  if (!authorId.value) return
+  if (!isSelf.value) return
+  if (followingList.value.length > 0 && !followingLoading.value) return
+  followingLoading.value = true
+  try {
+    const res = await request.get('/api/user-follows/following', {
+      uid: authorId.value,
+      page: 1,
+      limit: 999
+    })
+    if (res.code === 200 && res.data) {
+      followingList.value = res.data.data || []
+    }
+  } catch (err) {
+    console.error('加载关注列表失败:', err)
+    followingList.value = []
+  } finally {
+    followingLoading.value = false
+  }
+}
+
+const targetTypeLabel = (type) => {
+  const map = {
+    article: '文章',
+    comment: '评论',
+    moment: '动态',
+    user: '用户',
+    page: '页面'
+  }
+  return map[type] || type || '内容'
+}
+
+const targetTypeBadge = (type) => {
+  const map = {
+    article: 'text-bg-primary',
+    comment: 'text-bg-info',
+    moment: 'text-bg-success',
+    user: 'text-bg-warning',
+    page: 'text-bg-secondary'
+  }
+  return map[type] || 'text-bg-light'
+}
+
+const fetchOneDetail = async (type, id) => {
+  if (!type || !id) return null
+  try {
+    if (type === 'article') {
+      const res = await request.get('/api/article/one', { id })
+      if (res.code === 200 && res.data) {
+        return {
+          title: res.data.title,
+          abstract: res.data.abstract,
+          content: res.data.content,
+          views: res.data.views,
+          create_time: res.data.create_time
+        }
+      }
+    } else if (type === 'comment') {
+      const res = await request.get('/api/comment/one', { id })
+      if (res.code === 200 && res.data) {
+        return {
+          content: res.data.content,
+          bind_id: res.data.bind_id,
+          bind_type: res.data.bind_type,
+          uid: res.data.uid,
+          create_time: res.data.create_time
+        }
+      }
+    } else if (type === 'moment') {
+      const res = await request.get('/api/moments/one', { id })
+      if (res.code === 200 && res.data) {
+        return {
+          content: res.data.content,
+          images: res.data.images,
+          location: res.data.location,
+          uid: res.data.uid,
+          create_time: res.data.create_time,
+          author: res.data.result?.author
+        }
+      }
+    } else if (type === 'page') {
+      const res = await request.get('/api/pages/one', { id })
+      if (res.code === 200 && res.data) {
+        return {
+          title: res.data.title,
+          content: res.data.content,
+          views: res.data.views
+        }
+      }
+    } else if (type === 'user') {
+      const res = await request.get('/api/users/one', { id })
+      if (res.code === 200 && res.data) {
+        return {
+          nickname: res.data.nickname,
+          avatar: res.data.avatar,
+          description: res.data.description,
+          id: res.data.id
+        }
+      }
+    }
+  } catch (err) {
+    console.error(`获取${type}详情失败:`, err)
+  }
+  return null
+}
+
+const enrichInteractionList = async (list) => {
+  const itemsWithDetail = list.filter(
+    (i) => i.target_type && i.target_id
+  )
+  const results = await Promise.all(
+    itemsWithDetail.map((i) =>
+      fetchOneDetail(i.target_type, i.target_id).then((detail) => ({
+        id: i.id,
+        detail
+      }))
+    )
+  )
+  const detailMap = new Map()
+  results.forEach((r) => {
+    if (r.detail) detailMap.set(r.id, r.detail)
+  })
+  return list.map((item) => {
+    const detail = detailMap.get(item.id)
+    if (!detail) return item
+    return { ...item, _detail: detail }
+  })
+}
+
+const loadLikesList = async () => {
+  if (!authorId.value) return
+  if (!isSelf.value) return
+  if (likesList.value.length > 0 && !likesLoading.value) return
+  likesLoading.value = true
+  try {
+    const res = await request.get('/api/user-likes/likes', {
+      uid: authorId.value,
+      page: 1,
+      limit: 999
+    })
+    if (res.code === 200 && res.data) {
+      const raw = res.data.list || []
+      likesList.value = await enrichInteractionList(raw)
+    }
+  } catch (err) {
+    console.error('加载点赞列表失败:', err)
+    likesList.value = []
+  } finally {
+    likesLoading.value = false
+  }
+}
+
+const loadCollectsList = async () => {
+  if (!authorId.value) return
+  if (!isSelf.value) {
+    collectsList.value = []
+    return
+  }
+  if (collectsList.value.length > 0 && !collectsLoading.value) return
+  collectsLoading.value = true
+  try {
+    const res = await request.get('/api/user-collects/collects', {
+      page: 1,
+      limit: 999
+    })
+    if (res.code === 200 && res.data) {
+      const raw = res.data.list || []
+      collectsList.value = await enrichInteractionList(raw)
+    }
+  } catch (err) {
+    console.error('加载收藏列表失败:', err)
+    collectsList.value = []
+  } finally {
+    collectsLoading.value = false
+  }
+}
+
 // 监听路由参数变化
 watch(() => route.params.id, () => {
   if (authorId.value) {
@@ -741,6 +1347,11 @@ watch(() => route.params.id, () => {
     isFollowed.value = false
     followingCount.value = 0
     followersCount.value = 0
+    activeTab.value = 'articles'
+    followerList.value = []
+    followingList.value = []
+    likesList.value = []
+    collectsList.value = []
     loadUserInfo()
     loadArticles()
     loadArticleCount()
@@ -857,6 +1468,12 @@ onMounted(() => {
   color: var(--bs-secondary-color);
   line-height: 1.5;
   margin: 0 0 0.5rem 0;
+}
+
+.profile-desc-placeholder {
+  color: var(--bs-secondary-color);
+  font-style: italic;
+  opacity: 0.85;
 }
 
 .profile-website {
@@ -1070,6 +1687,19 @@ onMounted(() => {
   background-color: var(--bs-secondary-bg-subtle, rgba(0, 0, 0, 0.03));
 }
 
+.stat-card.active {
+  background-color: var(--bs-primary-bg-subtle, rgba(var(--bs-primary-rgb), 0.1));
+  border-bottom: 2px solid var(--bs-primary);
+}
+
+.stat-card.active .stat-num {
+  color: var(--bs-primary);
+}
+
+.stat-card.active .stat-text {
+  color: var(--bs-primary);
+}
+
 .stat-num {
   font-size: 1.5rem;
   font-weight: 700;
@@ -1255,6 +1885,84 @@ onMounted(() => {
   font-size: 3rem;
   color: var(--bs-tertiary-color);
   opacity: 0.6;
+}
+
+/* 社交列表项 */
+.author-social-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.author-social-item:hover {
+  background-color: var(--bs-secondary-bg-subtle, rgba(0, 0, 0, 0.03));
+}
+
+.social-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background-color: var(--bs-secondary-bg);
+}
+
+.social-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.social-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--bs-heading-color);
+  margin-bottom: 0.125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-desc {
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-time {
+  font-size: 0.75rem;
+  color: var(--bs-tertiary-color);
+  margin-top: 0.125rem;
+}
+
+.social-arrow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background-color: var(--bs-secondary-bg-subtle, rgba(0, 0, 0, 0.04));
+  transition: transform 0.25s ease, background-color 0.25s ease;
+}
+
+.social-arrow i {
+  color: var(--bs-secondary-color);
+  font-size: 0.85rem;
+}
+
+.author-social-item:hover .social-arrow {
+  background-color: var(--bs-primary-bg-subtle, rgba(var(--bs-primary-rgb), 0.1));
+  transform: translateX(4px);
+}
+
+.author-social-item:hover .social-arrow i {
+  color: var(--bs-primary);
 }
 
 /* ============ 响应式 ============ */
