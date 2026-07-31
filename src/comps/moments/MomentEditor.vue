@@ -1,15 +1,13 @@
 <template>
-  <div class="moment-editor card shadow-sm">
+  <!-- 发布模式：内联卡片（保持原样） -->
+  <div v-if="!isEditing" class="moment-editor card shadow-sm">
     <div class="card-body p-3">
       <!-- 标题 -->
       <div class="d-flex align-items-center mb-3">
         <h5 class="mb-0">
           <i class="bi bi-pencil-square me-2"></i>
-          {{ isEditing ? '编辑动态' : '发布动态' }}
+          发布动态【发布后请耐心等待审核】
         </h5>
-        <button v-if="isEditing" class="btn btn-sm btn-outline-secondary ms-auto" @click="handleCancel">
-          <i class="bi bi-x-lg me-1"></i>取消编辑
-        </button>
       </div>
 
       <!-- 内容输入 -->
@@ -121,12 +119,135 @@
       </div>
     </div>
   </div>
+
+  <!-- 编辑模式：弹窗（始终挂载，由 Bootstrap Modal 控制显示/隐藏） -->
+  <Teleport to="body">
+    <div ref="modalEl" class="modal fade" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="bi bi-pencil-square me-2"></i>编辑动态
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+          </div>
+          <div class="modal-body">
+            <!-- 内容输入 -->
+            <div class="mb-3">
+              <textarea
+                v-model="formData.content"
+                class="form-control border border-secondary-subtle bg-body"
+                placeholder="分享你的想法..."
+                rows="4"
+                maxlength="2000"
+                style="resize: vertical;"
+              ></textarea>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="text-muted">{{ formData.content.length }}/2000</small>
+              </div>
+            </div>
+
+            <!-- 图片上传 -->
+            <div class="mb-3">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  @click="handleUploadImage"
+                  :disabled="uploadingImage || imageList.length >= MAX_IMAGES"
+                >
+                  <i class="bi" :class="uploadingImage ? 'bi-arrow-clockwise spin' : 'bi-image'"></i>
+                  {{ uploadingImage ? '上传中...' : '添加图片' }}
+                </button>
+                <small class="text-muted">
+                  最多 {{ MAX_IMAGES }} 张
+                  <span v-if="imageList.length > 0" class="ms-1">{{ imageList.length }}/{{ MAX_IMAGES }}</span>
+                </small>
+              </div>
+
+              <div v-if="imageList.length > 0" class="image-preview-grid">
+                <div
+                  v-for="(img, idx) in imageList"
+                  :key="idx"
+                  class="image-preview-item"
+                >
+                  <img :src="img" :alt="`图片 ${idx + 1}`" />
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-sm image-remove-btn"
+                    @click="removeImage(idx)"
+                  >
+                    <i class="bi bi-x"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div v-if="showImageUrlInput" class="mt-2">
+                <div class="input-group input-group-sm">
+                  <input
+                    v-model="newImageUrl"
+                    type="text"
+                    class="form-control"
+                    placeholder="输入图片URL..."
+                    @keyup.enter="addImageUrl"
+                  />
+                  <button class="btn btn-outline-primary" @click="addImageUrl" :disabled="!newImageUrl.trim() || imageList.length >= MAX_IMAGES">
+                    添加
+                  </button>
+                  <button class="btn btn-outline-secondary" @click="showImageUrlInput = false">
+                    取消
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 位置信息 -->
+            <div class="mb-3">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                <v-region-selects
+                  v-model="regionValues"
+                  :city="false"
+                  :area="false"
+                  :town="false"
+                  class="flex-grow-1"
+                  @change="handleRegionChange"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              @click="handleSaveDraft"
+              :disabled="isSubmitting || !formData.content.trim()"
+            >
+              <i class="bi bi-save me-1"></i>
+              {{ isSubmitting ? '保存中...' : '保存草稿' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              @click="handlePublish"
+              :disabled="isSubmitting || !formData.content.trim()"
+            >
+              <i class="bi bi-send me-1"></i>
+              {{ isSubmitting ? '保存中...' : '保存修改' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount, nextTick } from 'vue'
 import { request, uploadImage as uploadImageUtil } from '@/utils/network'
 import { toast } from '@/utils/app'
+import * as bootstrap from 'bootstrap/dist/js/bootstrap.bundle.min.js'
 
 const props = defineProps({
   editMoment: {
@@ -164,7 +285,29 @@ const imageList = computed(() => {
   return []
 })
 
-// 监听编辑数据变化
+// 弹窗实例管理
+const modalEl = ref(null)
+let modalInstance = null
+
+const showModal = async () => {
+  await nextTick()
+  if (!modalEl.value) return
+  if (!modalInstance) {
+    modalInstance = new bootstrap.Modal(modalEl.value, { backdrop: true, keyboard: true })
+    modalEl.value.addEventListener('hidden.bs.modal', () => {
+      // 任意方式关闭（按钮/背景/ESC）都重置表单并通知父组件
+      resetForm()
+      emit('cancelEdit')
+    })
+  }
+  modalInstance.show()
+}
+
+const hideModal = () => {
+  if (modalInstance) modalInstance.hide()
+}
+
+// 监听编辑数据变化：进入编辑显示弹窗，退出编辑隐藏弹窗
 watch(() => props.editMoment, (moment) => {
   if (moment) {
     formData.value = {
@@ -172,8 +315,18 @@ watch(() => props.editMoment, (moment) => {
       images: moment.images || '',
       location: moment.location || ''
     }
+    showModal()
+  } else {
+    hideModal()
   }
 }, { immediate: true })
+
+onBeforeUnmount(() => {
+  if (modalInstance) {
+    modalInstance.dispose()
+    modalInstance = null
+  }
+})
 
 // 上传图片
 const handleUploadImage = async () => {
@@ -195,7 +348,6 @@ const handleUploadImage = async () => {
     }
   } catch (err) {
     if (err.message === '已取消选择' || err.message === '未选择文件') {
-      // 用户主动取消，不提示错误
       return
     }
     console.error('图片上传失败:', err)
@@ -261,11 +413,9 @@ const handleSaveDraft = async () => {
 
     let res
     if (isEditing.value) {
-      // 编辑模式 - 使用 PUT 方法
       data.id = props.editMoment.id
       res = await request.put('/api/moments/update', data)
     } else {
-      // 新建模式
       res = await request.post('/api/moments/create', data)
     }
 
@@ -303,11 +453,9 @@ const handlePublish = async () => {
 
     let res
     if (isEditing.value) {
-      // 编辑模式 - 使用 PUT 方法
       data.id = props.editMoment.id
       res = await request.put('/api/moments/update', data)
     } else {
-      // 新建模式
       res = await request.post('/api/moments/create', data)
     }
 
@@ -324,12 +472,6 @@ const handlePublish = async () => {
   } finally {
     isSubmitting.value = false
   }
-}
-
-// 取消编辑
-const handleCancel = () => {
-  resetForm()
-  emit('cancelEdit')
 }
 
 // 重置表单
@@ -384,7 +526,7 @@ defineExpose({ resetForm })
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* 加载动画 */
@@ -420,5 +562,69 @@ defineExpose({ resetForm })
   .image-preview-grid {
     grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
   }
+}
+
+/* ==========================================
+ * 城市选择器深色模式适配
+ * 触发按钮在组件内，用 :deep() 覆盖 v-region 默认硬编码色值
+ * ========================================== */
+:deep(.rg-selects) {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+:deep(.rg-selects .dd-trigger-container) {
+  display: block;
+  flex: 1 1 auto;
+}
+
+:deep(.dd-default-trigger) {
+  width: 100%;
+  justify-content: space-between;
+  background-color: var(--bs-body-bg);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
+
+:deep(.dd-default-trigger:hover) {
+  border-color: var(--bs-primary);
+  color: var(--bs-body-color);
+}
+
+:deep(.dd-default-trigger.dd-opened) {
+  border-color: var(--bs-primary);
+  color: var(--bs-body-color);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+}
+</style>
+
+<style>
+/* ==========================================
+ * 城市选择器下拉浮层深色模式适配
+ * .dd-content 通过 Teleport 挂载到 body，无法用 scoped 样式覆盖，需全局样式
+ * 同时提升 z-index，确保在编辑弹窗之上正常显示
+ * ========================================== */
+.dd-content {
+  z-index: 1080;
+}
+
+[data-bs-theme=dark] .dd-content {
+  background-color: var(--bs-body-bg) !important;
+  border-color: var(--bs-border-color) !important;
+  box-shadow: 0 9px 24px rgba(0, 0, 0, 0.5), 0 3px 6px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-bs-theme=dark] .rg-select__list li {
+  color: var(--bs-body-color);
+}
+
+[data-bs-theme=dark] .rg-select__list li:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+
+[data-bs-theme=dark] .rg-select__list li.selected {
+  background-color: var(--bs-primary);
+  color: #fff;
 }
 </style>

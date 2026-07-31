@@ -5,10 +5,13 @@
   --color-code-bg: rgb(245, 245, 245);
   --color-blockquote-bg: rgb(228, 228, 228);
   --color-blockquote-border: rgb(92, 92, 92);
-  
+
+  /* 页面背景色 */
+  --color-body-bg: #cdcdcd;
+
   --spacing-article-xs: 0.25rem;
   --spacing-article-md: 0.625rem;
-  
+
   --transition-normal: 300ms ease;
   --animation-timing-ease: ease;
 }
@@ -17,6 +20,9 @@
   --color-code-bg: rgb(30, 41, 59);
   --color-blockquote-bg: rgb(30, 41, 59);
   --color-blockquote-border: rgb(71, 85, 105);
+
+  /* 页面背景色 */
+  --color-body-bg: #3D3D3D;
 }
 
 /* ==========================================
@@ -49,11 +55,12 @@
 }
 
 body {
-  font-size: 1.125rem;
+  font-size: 1.35rem;
   min-height: 100vh;
-  background-color: #cdcdcd;
+  background-color: var(--color-body-bg);
   color: var(--bs-body-color);
   font-family: 'Neucha', cursive;
+  transition: background-color var(--transition-normal);
 }
 
 .width {

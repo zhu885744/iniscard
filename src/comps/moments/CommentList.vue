@@ -812,4 +812,35 @@ defineExpose({ loadComments })
     grid-template-columns: repeat(6, 1fr);
   }
 }
+
+/* 字体放大 +1px */
+.wx-input-btn { font-size: 19px; }
+
+.wx-emoji-item { font-size: 17px; }
+
+.wx-comment-toggle-btn i,
+.wx-reply-hint i,
+.wx-comment-input,
+.wx-comment-item { font-size: 15px; }
+
+.wx-comments-count,
+.wx-comment-toggle-btn,
+.wx-send-btn,
+.wx-login-prompt,
+.wx-comments-title,
+.wx-load-more { font-size: 14px; }
+
+.wx-reply-hint,
+.wx-send-btn.small,
+.wx-emoji-tab,
+.wx-like-action,
+.wx-reply-action,
+.wx-like-action i,
+.wx-dot,
+.wx-comment-more-count { font-size: 13px; }
+
+@media (max-width: 768px) {
+  .wx-comment-input,
+  .wx-comment-item { font-size: 14px; }
+}
 </style>

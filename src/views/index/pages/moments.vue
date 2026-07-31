@@ -1,5 +1,5 @@
 <template>
-  <div class="moments-page">
+  <div class="mt-2">
     <!-- 单条动态详情视图 -->
     <div v-if="singleMoment" class="moment-detail">
       <div class="mb-3">
@@ -346,11 +346,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.moments-page {
-  margin: 0 auto;
-  padding: 1rem;
-}
-
 /* 骨架屏动画 */
 .skeleton {
   background: linear-gradient(90deg, var(--bs-secondary-bg) 25%, var(--bs-tertiary-bg) 50%, var(--bs-secondary-bg) 75%);
@@ -373,5 +368,10 @@ onMounted(() => {
   .moments-page {
     padding: 0.5rem;
   }
+}
+
+/* 字体放大 */
+.btn-sm {
+  font-size: 0.95rem;
 }
 </style>

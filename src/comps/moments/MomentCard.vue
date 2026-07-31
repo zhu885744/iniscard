@@ -658,4 +658,25 @@ defineExpose({ refreshCounts, batchLoadActions })
     font-size: 14px;
   }
 }
+
+/* 字体放大 +1px */
+.wx-nickname,
+.wx-text { font-size: 16px; }
+
+.wx-more-btn i { font-size: 15px; }
+
+.wx-action-item { font-size: 14px; }
+
+.wx-location,
+.wx-time,
+.wx-meta-count,
+.wx-meta-count i,
+.wx-action-count { font-size: 13px; }
+
+.wx-draft-tag { font-size: 12px; }
+
+@media (max-width: 768px) {
+  .wx-text,
+  .wx-nickname { font-size: 15px; }
+}
 </style>

@@ -144,6 +144,11 @@
                   </router-link>
                 </li>
                 <li>
+                  <router-link class="dropdown-item" to="/attachments">
+                    <i class="bi bi-folder2-open me-1"></i>附件管理
+                  </router-link>
+                </li>
+                <li>
                   <router-link class="dropdown-item" :to="`/author/${store.comm.login.user.id}`">
                     <i class="bi bi-person me-1"></i>用户主页
                   </router-link>
@@ -341,6 +346,9 @@
             </router-link>
             <router-link class="btn btn-outline-secondary text-center" to="/messages" @click="closeSidebar">
               <i class="bi bi-bell me-1"></i>消息中心
+            </router-link>
+            <router-link class="btn btn-outline-secondary text-center" to="/attachments" @click="closeSidebar">
+              <i class="bi bi-folder2-open me-1"></i>附件管理
             </router-link>
             <router-link class="btn btn-outline-secondary text-center" :to="`/author/${store.comm.login.user.id}`" @click="closeSidebar">
               <i class="bi bi-person me-1"></i>用户主页

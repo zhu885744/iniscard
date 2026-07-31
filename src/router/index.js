@@ -81,6 +81,14 @@ const routes = [
     meta: { title: '用户列表', requiresAuth: false }
   },
 
+  // ========== 附件管理路由 ==========
+  {
+    path: '/attachments',
+    name: '附件管理',
+    component: () => import('@/views/index/pages/attachments.vue'),
+    meta: { title: '附件管理', requiresAuth: true }
+  },
+
   // ========== 文章相关路由 ==========
   {
     path: '/archives/:id',
