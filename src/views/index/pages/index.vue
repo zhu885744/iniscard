@@ -340,7 +340,7 @@
           <div class="flex-shrink-0 mb-2">
             <div class="d-flex align-items-center gap-2 mb-2">
               <span class="article-horizontal-tag badge bg-primary text-white text-xs">{{ article?.result?.group?.[0]?.name || "未分类" }}</span>
-              <span v-if="article.top === 1" class="badge bg-secondary text-white text-xs"><i class="bi bi-pin-angle-fill me-1"></i>置顶</span>
+              <span v-if="article.top === 1" class="article-horizontal-tag badge bg-secondary text-white text-xs"><i class="bi bi-pin-angle-fill me-1"></i>置顶</span>
             </div>
             <h3 class="article-title-horizontal fw-bold m-0">
               {{ article.title }}

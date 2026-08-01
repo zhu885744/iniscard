@@ -17,16 +17,16 @@
       
       <!-- 评论输入框：仅登录状态显示 -->
       <div class="mb-5" v-if="isCommentEnabled && isLogin">
-        <div class="input-group">
-          <textarea 
-            v-model="commentInput"
-            class="form-control border border-secondary-subtle bg-body" 
-            placeholder="随便说点什么吧..."
-            :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
-            :maxlength="maxCommentLength"
-            style="resize: vertical; min-height: 60px;"
-          ></textarea>
-        </div>
+        <div
+          ref="commentEditorRef"
+          class="form-control border border-secondary-subtle bg-body wx-contenteditable"
+          :class="{ 'bg-dark border-dark-subtle': isDarkMode, 'is-empty': !commentInput }"
+          contenteditable="true"
+          data-placeholder="随便说点什么吧..."
+          @input="onCommentInput"
+          @keydown="onEditorKeydown"
+          style="min-height: 60px; max-height: 300px; overflow-y: auto;"
+        ></div>
         
         <!-- 表情选择面板 -->
         <i-emoji-picker 
@@ -119,6 +119,9 @@
                 </h6>
                 <span v-if="item.level" class="badge bg-primary text-white rounded-pill" style="font-size: 12px; padding: 4px 10px;">Lv.{{ item.level }} {{ item.levelName }}</span>
                 <span v-if="item.isAuthor" class="badge bg-warning text-dark rounded-pill" style="font-size: 12px; padding: 4px 10px;">作者</span>
+                <span v-if="item.title" class="badge rounded-pill title-badge" :class="getTitleColorClass(item.title)" style="font-size: 12px; padding: 4px 10px;">
+                  <i class="bi bi-person-badge"></i> {{ item.title }}
+                </span>
               </div>
               
               <!-- 内容 -->
@@ -150,14 +153,15 @@
               
               <!-- 回复输入框 -->
               <div v-if="showReplyIndex === index" class="mb-3 reply-form">
-                <textarea 
-                  v-model="replyInput"
-                  class="form-control border border-secondary-subtle bg-body mb-2" 
-                  rows="2" 
-                  :placeholder="replyTarget ? `回复 ${replyTarget.nickname}...` : '回复评论...'"
-                  :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
-                  :maxlength="maxCommentLength"
-                ></textarea>
+                <div
+                  class="form-control border border-secondary-subtle bg-body wx-contenteditable mb-2"
+                  :data-placeholder="replyTarget ? `回复 ${replyTarget.nickname}...` : '回复评论...'"
+                  :class="{ 'bg-dark border-dark-subtle': isDarkMode, 'is-empty': !replyInput }"
+                  contenteditable="true"
+                  @input="onReplyInput"
+                  @keydown="onEditorKeydown"
+                  style="min-height: 40px; max-height: 200px; overflow-y: auto;"
+                ></div>
                 
                 <!-- 表情选择面板 -->
                 <i-emoji-picker 
@@ -220,6 +224,9 @@
                           </h6>
                           <span v-if="reply.level" class="badge bg-primary text-white rounded-pill" style="font-size: 11px; padding: 3px 8px;">Lv.{{ reply.level }} {{ reply.levelName }}</span>
                           <span v-if="reply.isAuthor" class="badge bg-warning text-dark rounded-pill" style="font-size: 11px; padding: 3px 8px;">作者</span>
+                          <span v-if="reply.title" class="badge rounded-pill title-badge" :class="getTitleColorClass(reply.title)" style="font-size: 11px; padding: 3px 8px;">
+                            <i class="bi bi-person-badge"></i> {{ reply.title }}
+                          </span>
                         </div>
                         
                         <!-- 回复内容 -->
@@ -250,15 +257,16 @@
                         </div>
                         
                         <!-- 二级回复的回复输入框 -->
-                        <div v-if="showReplyIndex === `${index}-${rIndex}`" class="mt-2 reply-form">
-                          <textarea 
-                            v-model="replyInput"
-                            class="form-control border border-secondary-subtle bg-body mb-2" 
-                            rows="2" 
-                            :placeholder="replyTarget ? `回复 ${replyTarget.nickname}...` : '回复评论...'"
-                            :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
-                            :maxlength="maxCommentLength"
-                          ></textarea>
+                        <div v-if="showReplyIndex === `${index}-${rIndex}`" class="mb-3 reply-form">
+                          <div
+                            class="form-control border border-secondary-subtle bg-body wx-contenteditable"
+                            :data-placeholder="replyTarget ? `回复 ${replyTarget.nickname}...` : '回复评论...'"
+                            :class="{ 'bg-dark border-dark-subtle': isDarkMode, 'is-empty': !replyInput }"
+                            contenteditable="true"
+                            @input="onReplyInput"
+                            @keydown="onEditorKeydown"
+                            style="min-height: 40px; max-height: 200px; overflow-y: auto;"
+                          ></div>
                           
                           <!-- 表情选择面板 -->
                           <i-emoji-picker 
@@ -414,7 +422,7 @@ import { useCommStore } from '@/store/comm'
 import { request, uploadImage } from '@/utils/network'
 import { toast } from '@/utils/app'
 import iEmojiPicker from './i-emoji-picker.vue'
-import { validateComment, checkRateLimit as checkRateLimitUtil, setRateLimit } from '@/utils/app'
+import { validateComment, checkRateLimit as checkRateLimitUtil, setRateLimit, getTitleColorClass } from '@/utils/app'
 import utils from '@/utils/utils'
 import { STORAGE_KEYS } from '@/constants'
 
@@ -506,6 +514,7 @@ const store = useCommStore()
 // 响应式状态
 const commentInput = ref('')
 const replyInput = ref('')
+const commentEditorRef = ref(null)
 const showReplyIndex = ref(null)
 const replyTarget = ref(null)
 const isSystemDark = ref(false)
@@ -671,12 +680,14 @@ const saveCommentTime = () => {
   }
 }
 
-// 处理@提及、换行和markdown图片（带fancybox）
+// 处理@提及、换行、表情图片和markdown图片（带fancybox）
 const processContent = (content, enableMention = false) => {
   if (!content) return ''
   let processed = content
   // 解析 markdown 图片 ![名称](链接) 并添加 fancybox 支持，前后加换行
   processed = processed.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<br><a href="$2" data-fancybox="comments" data-caption="$1"><img src="$2" alt="$1" class="img-fluid rounded shadow-sm" style="max-width: 100%; max-height: 400px; object-fit: contain; margin: 8px 0; cursor: pointer;"></a><br>')
+  // 解析表情图片 [emoji:url]
+  processed = processed.replace(/\[emoji:(https?:\/\/[^\]]+|\/[^\]]+)\]/g, '<img src="$1" class="inline-emoji" style="width: 24px; height: 24px; vertical-align: middle; display: inline-block; object-fit: contain;" loading="lazy">')
   // 处理换行
   processed = processed.replace(/\n/g, '<br>')
   // 处理@提及
@@ -719,6 +730,18 @@ const getAuthorId = (item) => {
   return item.result?.author?.id || item.author?.id || null
 }
 
+// 获取用户头衔
+const getTitle = (item) => {
+  const paths = [
+    item.result?.author?.title,
+    item.result?.author?.json?.title,
+    item.author?.title,
+    item.author?.json?.title,
+    item.title
+  ]
+  return paths.find(v => v && String(v).trim()) || ''
+}
+
 // 判断是否为文章作者
 const isArticleAuthor = (commentAuthorId) => {
   const articleAuthorId = props.articleAuthor.id
@@ -741,6 +764,7 @@ const processedCommentList = computed(() => {
       nickname: reply.result?.author?.nickname || reply.author?.nickname || reply.nickname || '匿名用户',
       level: getLevelValue(reply),
       levelName: getLevelName(reply),
+      title: getTitle(reply),
       time: formatTime(reply.create_time || reply.time || reply.update_time),
       content: processContent(reply.content || '', true),
       isAuthor: isArticleAuthor(authorId) || reply.result?.author?.result?.isAuthor || reply.result?.author?.isAuthor || reply.author?.result?.isAuthor || reply.isAuthor || false,
@@ -758,6 +782,7 @@ const processedCommentList = computed(() => {
       nickname: item.result?.author?.nickname || item.author?.nickname || item.nickname || '匿名用户',
       level: getLevelValue(item),
       levelName: getLevelName(item),
+      title: getTitle(item),
       time: formatTime(item.create_time || item.time || item.update_time),
       content: processContent(item.content || ''),
       isAuthor: isArticleAuthor(authorId) || item.result?.author?.result?.isAuthor || item.result?.author?.isAuthor || item.author?.result?.isAuthor || item.isAuthor || false,
@@ -786,6 +811,7 @@ const handlePublish = async () => {
     })
     
     commentInput.value = ''
+    clearEditor(commentEditorRef.value)
   } catch (error) {
     console.error('发布评论失败:', error)
     toast.error('发布评论失败，请稍后重试')
@@ -814,8 +840,8 @@ const toggleReplyForm = (index, replyIndex = null) => {
     replyTarget.value = targetComment
     
     nextTick(() => {
-      const textarea = document.querySelector('.reply-form textarea')
-      if (textarea) textarea.focus()
+      const editor = document.querySelector('.reply-form .wx-contenteditable')
+      if (editor) editor.focus()
     })
   }
 }
@@ -856,9 +882,96 @@ const cancelReply = () => {
   replyInput.value = ''
   replyTarget.value = null
   showReplyEmojiPicker.value = false
+  const editor = document.querySelector('.reply-form .wx-contenteditable')
+  if (editor) editor.innerHTML = ''
 }
 
 // 表情功能
+// ===== contenteditable 编辑器辅助函数 =====
+
+// 从contenteditable div中提取纯文本内容，emoji图片转为[emoji:url]格式
+const getEditorContent = (el) => {
+  if (!el) return ''
+  const clone = el.cloneNode(true)
+  // 将表情图片转为[emoji:url]标记
+  const imgs = clone.querySelectorAll('img[data-emoji]')
+  imgs.forEach(img => {
+    const url = img.getAttribute('data-emoji') || img.src || ''
+    const textNode = document.createTextNode(`[emoji:${url}]`)
+    img.parentNode.replaceChild(textNode, img)
+  })
+  // 将markdown图片转为![name](url)
+  const mdImgs = clone.querySelectorAll('img[data-md-img]')
+  mdImgs.forEach(img => {
+    const url = img.getAttribute('data-md-img') || img.src || ''
+    const name = img.getAttribute('data-md-name') || '图片'
+    const textNode = document.createTextNode(`![${name}](${url})`)
+    img.parentNode.replaceChild(textNode, img)
+  })
+  return clone.innerText.trim()
+}
+
+// 清空编辑器内容
+const clearEditor = (el) => {
+  if (!el) return
+  el.innerHTML = ''
+}
+
+// 在光标位置插入HTML
+const insertHTMLAtCursor = (html, editorEl) => {
+  if (!editorEl) return
+  editorEl.focus()
+  const selection = window.getSelection()
+  if (!selection || selection.rangeCount === 0) {
+    editorEl.innerHTML += html
+    return
+  }
+  const range = selection.getRangeAt(0)
+  range.deleteContents()
+  const temp = document.createElement('div')
+  temp.innerHTML = html
+  const frag = document.createDocumentFragment()
+  let lastNode = null
+  while (temp.firstChild) {
+    lastNode = temp.firstChild
+    frag.appendChild(temp.firstChild)
+  }
+  range.insertNode(frag)
+  if (lastNode) {
+    range.setStartAfter(lastNode)
+    range.collapse(true)
+  }
+  selection.removeAllRanges()
+  selection.addRange(range)
+}
+
+// 输入事件处理
+const onCommentInput = () => {
+  const content = getEditorContent(commentEditorRef.value)
+  if (content.length > maxCommentLength.value) {
+    toast.warning(`评论内容不能超过 ${maxCommentLength.value} 字`)
+    return
+  }
+  commentInput.value = content
+}
+
+const onReplyInput = (e) => {
+  const editor = e?.target || document.querySelector('.reply-form .wx-contenteditable')
+  if (!editor) return
+  const content = getEditorContent(editor)
+  if (content.length > maxCommentLength.value) {
+    toast.warning(`评论内容不能超过 ${maxCommentLength.value} 字`)
+    return
+  }
+  replyInput.value = content
+}
+
+// 键盘事件处理（支持Enter换行，Shift+Enter提交）
+const onEditorKeydown = (e) => {
+  // 允许Enter换行，不拦截（默认contenteditable行为）
+  // Shift+Enter 保持默认行为
+}
+
 const toggleEmojiPicker = () => {
   showEmojiPicker.value = !showEmojiPicker.value
   showReplyEmojiPicker.value = false
@@ -870,19 +983,37 @@ const toggleReplyEmojiPicker = () => {
 }
 
 const insertEmoji = (emoji) => {
-  commentInput.value += emoji
-  setTimeout(() => {
-    const textarea = document.querySelector('textarea[placeholder="随便说点什么吧..."]')
-    if (textarea) textarea.focus()
-  }, 50)
+  const editor = commentEditorRef.value
+  if (!editor) {
+    commentInput.value += emoji
+    return
+  }
+  // 表情图片格式: [emoji:url]
+  if (emoji && emoji.startsWith('[emoji:')) {
+    const url = emoji.slice(7, -1)
+    const imgHtml = `<img src="${url}" data-emoji="${url}" class="editor-emoji" style="width: 28px; height: 28px; vertical-align: middle; display: inline-block; object-fit: contain; margin: 0 2px;">&nbsp;`
+    insertHTMLAtCursor(imgHtml, editor)
+  } else {
+    // 文本表情（颜文字）
+    insertHTMLAtCursor(emoji + ' ', editor)
+  }
+  onCommentInput()
 }
 
 const insertReplyEmoji = (emoji) => {
-  replyInput.value += emoji
-  setTimeout(() => {
-    const textarea = document.querySelector('.reply-form textarea')
-    if (textarea) textarea.focus()
-  }, 50)
+  const editor = document.querySelector('.reply-form .wx-contenteditable')
+  if (!editor) {
+    replyInput.value += emoji
+    return
+  }
+  if (emoji && emoji.startsWith('[emoji:')) {
+    const url = emoji.slice(7, -1)
+    const imgHtml = `<img src="${url}" data-emoji="${url}" class="editor-emoji" style="width: 28px; height: 28px; vertical-align: middle; display: inline-block; object-fit: contain; margin: 0 2px;">&nbsp;`
+    insertHTMLAtCursor(imgHtml, editor)
+  } else {
+    insertHTMLAtCursor(emoji + ' ', editor)
+  }
+  replyInput.value = getEditorContent(editor)
 }
 
 // 图片功能
@@ -942,12 +1073,16 @@ const insertImage = () => {
     return
   }
   const name = imageName.value.trim() || '图片'
-  commentInput.value += `![${name}](${previewImage.value.trim()})`
+  const url = previewImage.value.trim()
+  const editor = commentEditorRef.value
+  if (editor) {
+    const imgHtml = `<img src="${url}" data-md-img="${url}" data-md-name="${name}" class="editor-image" style="max-width: 100%; max-height: 200px; vertical-align: middle; display: inline-block; border-radius: 4px;">&nbsp;`
+    insertHTMLAtCursor(imgHtml, editor)
+    onCommentInput()
+  } else {
+    commentInput.value += `![${name}](${url})`
+  }
   closeImageModal()
-  setTimeout(() => {
-    const textarea = document.querySelector('textarea[placeholder="随便说点什么吧..."]')
-    if (textarea) textarea.focus()
-  }, 50)
 }
 
 // 登录注册处理
@@ -1138,6 +1273,41 @@ watch(
 </script>
 
 <style scoped>
+/* contenteditable 编辑器样式 */
+.wx-contenteditable {
+  outline: none;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  word-break: break-word;
+  position: relative;
+  min-height: 60px;
+}
+
+.wx-contenteditable.is-empty::before {
+  content: attr(data-placeholder);
+  color: var(--bs-secondary-color);
+  pointer-events: none;
+  position: absolute;
+  left: 0.75rem;
+  top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.wx-contenteditable .editor-emoji,
+.wx-contenteditable .editor-image {
+  vertical-align: middle;
+  display: inline-block;
+}
+
+.wx-contenteditable img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
 /* 卡片头部统一间距 */
 .wx-card > .card-header {
   padding: 1rem 1.25rem 0.5rem;
@@ -1266,4 +1436,21 @@ watch(
 .wx-empty-state i {
   color: var(--bs-secondary-color);
 }
+
+/* 头衔颜色 - 修仙体系 */
+.title-badge {
+  color: #fff;
+  font-weight: 500;
+}
+.title-zhangmen { background: linear-gradient(135deg, #f6d365, #fda085) !important; color: #5a3e00 !important; }
+.title-zhanglao { background: #8e44ad !important; }
+.title-hufa { background: #c0392b !important; }
+.title-neimen { background: #2980b9 !important; }
+.title-waimen { background: #16a085 !important; }
+.title-lianqi { background: #27ae60 !important; }
+.title-zhuji { background: #8bc34a !important; color: #1a3d00 !important; }
+.title-jiedan { background: #e67e22 !important; }
+.title-yuanying { background: #6c5ce7 !important; }
+.title-huashen { background: #00b894 !important; }
+.title-default { background: #6c757d !important; }
 </style>

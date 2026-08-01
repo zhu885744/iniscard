@@ -32,17 +32,17 @@
         回复 <span class="wx-reply-name">{{ replyTo.name }}</span>
         <i class="bi bi-x-circle-fill"></i>
       </div>
-      <textarea
-        v-model="commentInput"
-        class="wx-comment-input"
-        :placeholder="replyTo ? `回复 ${replyTo.name}...` : '评论...'"
-        :maxlength="maxLength"
-        rows="1"
-        @input="autoResize"
-        ref="textareaRef"
-      ></textarea>
+      <div
+        ref="commentEditorRef"
+        class="form-control border border-secondary-subtle bg-body wx-contenteditable wx-comment-input"
+        :class="{ 'bg-dark border-dark-subtle': isDarkMode, 'is-empty': !commentInput }"
+        :data-placeholder="replyTo ? `回复 ${replyTo.name}...` : '评论...'"
+        contenteditable="true"
+        @input="onCommentInput"
+        style="min-height: 40px; max-height: 200px; overflow-y: auto;"
+      ></div>
       <div class="wx-input-actions">
-        <button class="wx-input-btn" @click="toggleEmoji" :class="{ active: showEmoji }">
+        <button class="wx-input-btn emoji-button" @click="toggleEmoji" :class="{ active: showEmoji }">
           <i class="bi bi-emoji-smile"></i>
         </button>
         <button
@@ -54,27 +54,12 @@
         </button>
       </div>
 
-      <!-- OwO 表情面板 -->
-      <div v-if="showEmoji" class="wx-emoji-panel">
-        <div class="wx-emoji-tabs">
-          <button
-            v-for="(group, name) in owoData"
-            :key="name"
-            class="wx-emoji-tab"
-            :class="{ active: activeTab === name }"
-            @click="activeTab = name"
-          >{{ name }}</button>
-        </div>
-        <div class="wx-emoji-grid">
-          <button
-            v-for="(item, idx) in owoData[activeTab].container"
-            :key="idx"
-            class="wx-emoji-item"
-            :title="item.text"
-            @click="insertEmoji(item.icon)"
-          >{{ item.icon }}</button>
-        </div>
-      </div>
+      <!-- 表情选择面板 -->
+      <i-emoji-picker
+        v-model="showEmoji"
+        :is-dark-mode="isDarkMode"
+        @select="insertEmoji"
+      />
     </div>
 
     <!-- 评论列表 -->
@@ -87,7 +72,7 @@
         <!-- 一级评论内容 -->
         <div class="wx-comment-content">
           <span class="wx-comment-author">{{ item.nickname }}</span>
-          <span class="wx-comment-text">{{ item.content }}</span>
+          <span class="wx-comment-text" v-html="renderContent(item.content)"></span>
         </div>
 
         <!-- 回复列表（二级评论） -->
@@ -99,7 +84,7 @@
           >
             <div class="wx-reply-content">
               <span class="wx-comment-author">{{ reply.nickname }}</span>
-              <span class="wx-comment-text">{{ reply.content }}</span>
+              <span class="wx-comment-text" v-html="renderContent(reply.content)"></span>
             </div>
             <div class="wx-reply-footer">
               <button
@@ -149,7 +134,7 @@ import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useCommStore } from '@/store/comm'
 import { request } from '@/utils/network'
 import { toast } from '@/utils/app'
-import owoData from '@/assets/json/OwO.json'
+import iEmojiPicker from '@/comps/custom/i-emoji-picker.vue'
 
 const props = defineProps({
   momentId: {
@@ -173,9 +158,8 @@ const store = useCommStore()
 const commentInput = ref('')
 const showEmoji = ref(false)
 const showInput = ref(false)
-const activeTab = ref('颜文字')
 const isSubmitting = ref(false)
-const textareaRef = ref(null)
+const commentEditorRef = ref(null)
 
 const commentList = ref([])
 const currentPage = ref(1)
@@ -198,12 +182,53 @@ const hasMore = computed(() => {
 const getLikeStatus = (id) => commentLikes.value.get(id) || false
 const getLikeCount = (id) => commentLikeCounts.value.get(id) || 0
 
-const autoResize = (e) => {
-  const el = e?.target || textareaRef.value
-  if (el) {
-    el.style.height = 'auto'
-    el.style.height = el.scrollHeight + 'px'
+// ===== contenteditable 编辑器辅助函数 =====
+const getEditorContent = (el) => {
+  if (!el) return ''
+  const clone = el.cloneNode(true)
+  const imgs = clone.querySelectorAll('img[data-emoji]')
+  imgs.forEach(img => {
+    const url = img.getAttribute('data-emoji') || img.src || ''
+    const textNode = document.createTextNode(`[emoji:${url}]`)
+    img.parentNode.replaceChild(textNode, img)
+  })
+  return clone.innerText.trim()
+}
+
+const clearEditor = (el) => {
+  if (!el) return
+  el.innerHTML = ''
+}
+
+const insertHTMLAtCursor = (html, editorEl) => {
+  if (!editorEl) return
+  editorEl.focus()
+  const selection = window.getSelection()
+  if (!selection || selection.rangeCount === 0) {
+    editorEl.innerHTML += html
+    return
   }
+  const range = selection.getRangeAt(0)
+  range.deleteContents()
+  const temp = document.createElement('div')
+  temp.innerHTML = html
+  const frag = document.createDocumentFragment()
+  let lastNode = null
+  while (temp.firstChild) {
+    lastNode = temp.firstChild
+    frag.appendChild(temp.firstChild)
+  }
+  range.insertNode(frag)
+  if (lastNode) {
+    range.setStartAfter(lastNode)
+    range.collapse(true)
+  }
+  selection.removeAllRanges()
+  selection.addRange(range)
+}
+
+const onCommentInput = () => {
+  commentInput.value = getEditorContent(commentEditorRef.value)
 }
 
 const toggleInput = () => {
@@ -218,7 +243,28 @@ const toggleEmoji = () => {
 }
 
 const insertEmoji = (emoji) => {
-  commentInput.value += emoji
+  const editor = commentEditorRef.value
+  if (!editor) {
+    commentInput.value += emoji
+    return
+  }
+  if (emoji && emoji.startsWith('[emoji:')) {
+    const url = emoji.slice(7, -1)
+    const imgHtml = `<img src="${url}" data-emoji="${url}" class="editor-emoji" style="width: 28px; height: 28px; vertical-align: middle; display: inline-block; object-fit: contain; margin: 0 2px;">&nbsp;`
+    insertHTMLAtCursor(imgHtml, editor)
+  } else {
+    insertHTMLAtCursor(emoji + ' ', editor)
+  }
+  onCommentInput()
+}
+
+// 渲染评论内容：将 [emoji:url] 转为图片
+const renderContent = (content) => {
+  if (!content) return ''
+  let processed = content
+  processed = processed.replace(/\[emoji:(https?:\/\/[^\]]+|\/[^\]]+)\]/g, '<img src="$1" class="inline-emoji" style="width: 24px; height: 24px; vertical-align: middle; display: inline-block; object-fit: contain;" loading="lazy">')
+  processed = processed.replace(/\n/g, '<br>')
+  return processed
 }
 
 const handleLogin = () => {
@@ -302,6 +348,7 @@ const handleSubmit = async () => {
     if (res.code === 200) {
       toast.success(replyTo.value ? '回复成功' : '评论成功')
       commentInput.value = ''
+      clearEditor(commentEditorRef.value)
       replyTo.value = null
       showEmoji.value = false
       await loadComments(true)
@@ -333,15 +380,16 @@ const startReply = (target, parentItem = null) => {
   }
 
   commentInput.value = ''
+  clearEditor(commentEditorRef.value)
   nextTick(() => {
-    const inputs = document.querySelectorAll('.wx-comment-input')
-    if (inputs[0]) inputs[0].focus()
+    if (commentEditorRef.value) commentEditorRef.value.focus()
   })
 }
 
 const cancelReply = () => {
   replyTo.value = null
   commentInput.value = ''
+  clearEditor(commentEditorRef.value)
 }
 
 const handleLike = async (commentId) => {
@@ -533,27 +581,7 @@ defineExpose({ loadComments })
 
 .wx-comment-input {
   width: 100%;
-  border: 1px solid var(--bs-border-color);
-  background: var(--bs-body-bg);
-  border-radius: var(--wx-radius-sm);
-  padding: 0.625rem 0.875rem;
   font-size: 0.9rem;
-  line-height: 1.5;
-  resize: none;
-  min-height: 2.5rem;
-  max-height: 8rem;
-  color: var(--bs-body-color);
-  transition: var(--wx-transition);
-}
-
-.wx-comment-input::placeholder {
-  color: var(--bs-secondary-color);
-}
-
-.wx-comment-input:focus {
-  outline: none;
-  border-color: var(--bs-primary);
-  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15);
 }
 
 .wx-input-actions {
@@ -589,69 +617,6 @@ defineExpose({ loadComments })
 .wx-send-btn.small {
   padding: 0.25rem 0.75rem;
   font-size: 0.8rem;
-}
-
-/* OwO 表情面板 */
-.wx-emoji-panel {
-  margin-top: 0.5rem;
-  background: var(--bs-body-bg);
-  border: 1px solid var(--bs-border-color);
-  border-radius: var(--wx-radius-md);
-  overflow: hidden;
-  box-shadow: var(--wx-shadow-sm);
-}
-
-.wx-emoji-tabs {
-  display: flex;
-  border-bottom: 1px solid var(--bs-border-color);
-  background: var(--bs-tertiary-bg);
-}
-
-.wx-emoji-tab {
-  flex: 1;
-  background: transparent;
-  border: none;
-  padding: 0.5rem 0.5rem;
-  font-size: 0.8rem;
-  color: var(--bs-secondary-color);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: var(--wx-transition);
-}
-
-.wx-emoji-tab:hover {
-  color: var(--bs-body-color);
-}
-
-.wx-emoji-tab.active {
-  color: var(--bs-primary);
-  border-bottom-color: var(--bs-primary);
-  font-weight: 600;
-}
-
-.wx-emoji-grid {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 0.125rem;
-  padding: 0.5rem;
-  max-height: 12rem;
-  overflow-y: auto;
-}
-
-.wx-emoji-item {
-  background: transparent;
-  border: none;
-  padding: 0.25rem 0.125rem;
-  font-size: 1.15rem;
-  cursor: pointer;
-  border-radius: var(--wx-radius-sm);
-  line-height: 1;
-  transition: var(--wx-transition);
-}
-
-.wx-emoji-item:hover {
-  background: var(--bs-tertiary-bg);
-  transform: scale(1.12);
 }
 
 /* 登录提示 */

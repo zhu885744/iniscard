@@ -46,6 +46,7 @@
       <MomentEditor
         v-if="isLogin && showEditor"
         :edit-moment="editingMoment"
+        :is-dark-mode="isDarkMode"
         @published="handleMomentPublished"
         @draft-saved="handleDraftSaved"
         @cancel-edit="handleCancelEdit"

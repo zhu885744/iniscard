@@ -85,6 +85,10 @@
                 <i class="bi bi-eye-fill me-2"></i>
                 {{ articleInfo.views || 0 }} 浏览
               </span>
+              <span class="meta-item d-flex align-items-center">
+                <i class="bi bi-clock-fill me-2"></i>
+                最后更新：{{ format(articleInfo.update_time || articleInfo.last_update || articleInfo.publish_time || Date.now() / 1000) }}
+              </span>
             </div>
           </header>
 
@@ -145,7 +149,7 @@
           
           <!-- 文章操作按钮：点赞、分享、收藏 -->
           <div class="mt-4 mb-4 d-flex justify-content-center">
-            <div class="btn-group gap-2" role="group" aria-label="文章操作">
+            <div class="d-flex flex-wrap justify-content-center gap-2" role="group" aria-label="文章操作">
               <button
                 @click="handleLike"
                 class="wx-btn-outline"
@@ -207,15 +211,6 @@
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-        <!-- 文章底部栏：显示最后更新时间 -->
-        <div class="card-footer border-top">
-          <div class="d-flex justify-content-end">
-            <span class="text-muted d-flex align-items-center">
-              <i class="bi bi-clock-fill me-2"></i>
-              最后更新：{{ format(articleInfo.update_time || articleInfo.last_update || articleInfo.publish_time || Date.now() / 1000) }}
-            </span>
           </div>
         </div>
       </main>

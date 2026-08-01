@@ -350,16 +350,18 @@
                   
                   <!-- 留言输入框：仅登录状态显示 -->
                   <div class="mb-5" v-else-if="isLogin">
-                    <textarea 
-                      v-model="messageInput"
-                      class="wx-form-control"
-                      rows="3" 
-                      placeholder="请输入你的留言..."
-                      :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
-                    ></textarea>
-                    
+                    <div
+                      ref="messageEditorRef"
+                      class="form-control border border-secondary-subtle bg-body wx-contenteditable w-100"
+                      :class="{ 'bg-dark border-dark-subtle': isDarkMode, 'is-empty': !messageInput }"
+                      contenteditable="true"
+                      data-placeholder="请输入你的留言..."
+                      @input="onMessageInput"
+                      style="min-height: 80px; max-height: 300px; overflow-y: auto;"
+                    ></div>
+
                     <!-- 表情选择面板 -->
-                    <i-emoji-picker 
+                    <i-emoji-picker
                       v-model="showMessageEmojiPicker"
                       :is-dark-mode="isDarkMode"
                       @select="insertMessageEmoji"
@@ -538,18 +540,20 @@
                           </div>
                           
                           <!-- 回复输入框 -->
-                          <div class="mt-4" v-if="isCommentEnabled && isLogin">
+                          <div class="mt-4 reply-form" v-if="isCommentEnabled && isLogin">
                             <h6 class="mb-2">回复 {{ selectedMessage?.result?.author?.nickname || selectedMessage?.author?.nickname || selectedMessage?.nickname || '用户' }}:</h6>
-                            <textarea 
-                              v-model="replyInput"
-                              class="wx-form-control"
-                              rows="3" 
-                              placeholder="请输入你的回复..."
-                              :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
-                            ></textarea>
-                            
+                            <div
+                              ref="replyEditorRef"
+                              class="form-control border border-secondary-subtle bg-body wx-contenteditable"
+                              :class="{ 'bg-dark border-dark-subtle': isDarkMode, 'is-empty': !replyInput }"
+                              contenteditable="true"
+                              data-placeholder="请输入你的回复..."
+                              @input="onReplyInput"
+                              style="min-height: 80px; max-height: 300px; overflow-y: auto;"
+                            ></div>
+
                             <!-- 回复表情选择面板 -->
-                            <i-emoji-picker 
+                            <i-emoji-picker
                               v-model="showReplyEmojiPicker"
                               :is-dark-mode="isDarkMode"
                               @select="insertReplyEmoji"
@@ -627,9 +631,9 @@
                 {{ authorInfo.nickname || '匿名' }}
               </span>
               <span class="meta-item d-flex align-items-center">
-                      <i class="bi bi-calendar-fill me-2"></i>
-                      {{ format(pageInfo.publish || Date.now() / 1000) }}
-                    </span>
+                <i class="bi bi-calendar-fill me-2"></i>
+                {{ format(pageInfo.publish || Date.now() / 1000) }}
+              </span>
               <span class="meta-item d-flex align-items-center">
                 <i class="bi bi-chat-fill me-2"></i>
                 {{ commentCount || 0 }} 评论
@@ -638,19 +642,14 @@
                 <i class="bi bi-eye-fill me-2"></i>
                 {{ viewCount || 0 }} 浏览
               </span>
+              <span class="meta-item d-flex align-items-center">
+                <i class="bi bi-clock-fill me-2"></i>
+                最后更新：{{ format(pageInfo.update_time || pageInfo.last_update || pageInfo.publish || Date.now() / 1000) }}
+              </span>
             </div>
           </header>
             <div class="article-content mt-4">
               <i-markdown :model-value="pageInfo.content || '暂无页面内容，敬请期待～'" />
-            </div>
-          </div>
-          <!-- 文章底部栏：显示最后更新时间 -->
-          <div class="card-footer">
-            <div class="d-flex justify-content-end">
-              <span class="text-muted d-flex align-items-center">
-                <i class="bi bi-clock-fill me-2"></i>
-                最后更新：{{ format(pageInfo.update_time || pageInfo.last_update || Date.now() / 1000) }}
-              </span>
             </div>
           </div>
         </main>
@@ -885,6 +884,8 @@ const recentMessagesCount = ref(0)
 
 const messageInput = ref('')
 const replyInput = ref('')
+const messageEditorRef = ref(null)
+const replyEditorRef = ref(null)
 const showReplyIndex = ref(null)
 const replyTarget = ref(null)
 const selectedMessage = ref(null)
@@ -1816,7 +1817,12 @@ const totalPages = computed(() => {
 // 处理留言内容
 const processMessageContent = (content) => {
   if (!content) return ''
-  let processedContent = content.replace(/\n/g, '<br>')
+  let processedContent = content
+  // 解析表情图片 [emoji:url]
+  processedContent = processedContent.replace(/\[emoji:(https?:\/\/[^\]]+|\/[^\]]+)\]/g, '<img src="$1" class="inline-emoji" style="width: 24px; height: 24px; vertical-align: middle; display: inline-block; object-fit: contain;" loading="lazy">')
+  // 处理换行
+  processedContent = processedContent.replace(/\n/g, '<br>')
+  // 处理@提及
   return processedContent.replace(/@([\u4e00-\u9fa5\w]+)/g, '<span class="at-mention">@$1</span>')
 }
 
@@ -1853,6 +1859,7 @@ const handlePublishMessage = async () => {
       await calculateMessageStats()
       toast.success('留言发布成功！')
       messageInput.value = ''
+      clearEditor(messageEditorRef.value)
     } else {
       toast.error(res.msg || '留言发布失败')
     }
@@ -1892,6 +1899,7 @@ const handleSubmitReply = async (commentId) => {
       toast.success('回复成功！')
       closeReplyModal()
       replyInput.value = ''
+      clearEditor(replyEditorRef.value)
     } else {
       toast.error(res.msg || '回复失败')
     }
@@ -1913,12 +1921,94 @@ const toggleReplyEmojiPicker = () => {
   showMessageEmojiPicker.value = false
 }
 
+// ===== contenteditable 编辑器辅助函数 =====
+// 从contenteditable div中提取纯文本内容，emoji图片转为[emoji:url]格式
+const getEditorContent = (el) => {
+  if (!el) return ''
+  const clone = el.cloneNode(true)
+  const imgs = clone.querySelectorAll('img[data-emoji]')
+  imgs.forEach(img => {
+    const url = img.getAttribute('data-emoji') || img.src || ''
+    const textNode = document.createTextNode(`[emoji:${url}]`)
+    img.parentNode.replaceChild(textNode, img)
+  })
+  return clone.innerText.trim()
+}
+
+// 清空编辑器内容
+const clearEditor = (el) => {
+  if (!el) return
+  el.innerHTML = ''
+}
+
+// 在光标位置插入HTML
+const insertHTMLAtCursor = (html, editorEl) => {
+  if (!editorEl) return
+  editorEl.focus()
+  const selection = window.getSelection()
+  if (!selection || selection.rangeCount === 0) {
+    editorEl.innerHTML += html
+    return
+  }
+  const range = selection.getRangeAt(0)
+  range.deleteContents()
+  const temp = document.createElement('div')
+  temp.innerHTML = html
+  const frag = document.createDocumentFragment()
+  let lastNode = null
+  while (temp.firstChild) {
+    lastNode = temp.firstChild
+    frag.appendChild(temp.firstChild)
+  }
+  range.insertNode(frag)
+  if (lastNode) {
+    range.setStartAfter(lastNode)
+    range.collapse(true)
+  }
+  selection.removeAllRanges()
+  selection.addRange(range)
+}
+
+// 留言输入事件
+const onMessageInput = () => {
+  messageInput.value = getEditorContent(messageEditorRef.value)
+}
+
+// 回复输入事件
+const onReplyInput = () => {
+  replyInput.value = getEditorContent(replyEditorRef.value)
+}
+
 const insertMessageEmoji = (emoji) => {
-  messageInput.value += emoji
+  const editor = messageEditorRef.value
+  if (!editor) {
+    messageInput.value += emoji
+    return
+  }
+  if (emoji && emoji.startsWith('[emoji:')) {
+    const url = emoji.slice(7, -1)
+    const imgHtml = `<img src="${url}" data-emoji="${url}" class="editor-emoji" style="width: 28px; height: 28px; vertical-align: middle; display: inline-block; object-fit: contain; margin: 0 2px;">&nbsp;`
+    insertHTMLAtCursor(imgHtml, editor)
+  } else {
+    insertHTMLAtCursor(emoji + ' ', editor)
+  }
+  onMessageInput()
 }
 
 const insertReplyEmoji = (emoji) => {
-  replyInput.value += emoji
+  const editor = replyEditorRef.value
+  if (!editor) {
+    replyInput.value += emoji
+    return
+  }
+  if (emoji && emoji.startsWith('[emoji:')) {
+    const url = emoji.slice(7, -1)
+    const imgHtml = `<img src="${url}" data-emoji="${url}" class="editor-emoji" style="width: 28px; height: 28px; vertical-align: middle; display: inline-block; object-fit: contain; margin: 0 2px;">&nbsp;`
+    insertHTMLAtCursor(imgHtml, editor)
+  } else {
+    insertHTMLAtCursor(emoji + ' ', editor)
+  }
+  onReplyInput()
 }
 
 // 登录注册
@@ -1929,6 +2019,21 @@ const openReplyModal = (message) => {
   replyInput.value = ''
   const nickname = message.result?.author?.nickname || message.author?.nickname || message.nickname || '用户'
   replyInput.value = `@${nickname} `
+  // 等待弹窗渲染后设置编辑器内容
+  nextTick(() => {
+    const editor = replyEditorRef.value
+    if (editor) {
+      editor.innerText = `@${nickname} `
+      // 将光标移到末尾
+      const range = document.createRange()
+      range.selectNodeContents(editor)
+      range.collapse(false)
+      const sel = window.getSelection()
+      sel.removeAllRanges()
+      sel.addRange(range)
+      onReplyInput()
+    }
+  })
 }
 
 const cleanupModal = () => {
@@ -1945,6 +2050,7 @@ const closeReplyModal = () => {
   }
   cleanupModal()
   replyInput.value = ''
+  clearEditor(replyEditorRef.value)
 }
 
 const navigateToAuthor = (authorId) => {
@@ -2967,7 +3073,7 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 25px;
-  padding: 20px 0;
+  padding: 20px 15px;
   min-height: 500px;
 }
 
@@ -3069,6 +3175,14 @@ onUnmounted(() => {
 /* 留言显示模块 */
 .message-display {
   margin-bottom: 2rem;
+}
+
+.message-display .card-header {
+  padding: 0.75rem 1.25rem;
+}
+
+.message-display .card-body {
+  padding: 1.25rem;
 }
 
 /* 便利贴样式 */

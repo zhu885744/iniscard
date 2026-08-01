@@ -28,6 +28,12 @@
           <i class="bi bi-code"></i>
         </button>
       </div>
+      <div class="md-editor__toolbar-divider"></div>
+      <div class="md-editor__toolbar-group">
+        <button class="md-editor__btn emoji-button" @click="toggleEmojiPicker" :class="{ active: showEmojiPicker }" title="表情">
+          <i class="bi bi-emoji-smile"></i>
+        </button>
+      </div>
       <div class="md-editor__toolbar-spacer"></div>
       <div class="md-editor__toolbar-group">
         <button class="md-editor__btn" @click="toggleFullscreen" :title="isFullscreen ? '退出全屏' : '全屏'">
@@ -35,6 +41,12 @@
         </button>
       </div>
     </div>
+
+    <!-- 表情选择面板 -->
+    <i-emoji-picker
+      v-model="showEmojiPicker"
+      @select="insertEmoji"
+    />
 
     <textarea
       ref="textareaRef"
@@ -67,6 +79,7 @@
 import { ref, reactive, watch, onMounted, onUnmounted } from 'vue'
 import { request, checkFileType } from '@/utils/network'
 import { toast, getSync } from '@/utils/app'
+import iEmojiPicker from '@/comps/custom/i-emoji-picker.vue'
 
 const props = defineProps({
   modelValue: {
@@ -97,6 +110,7 @@ const isFullscreen = ref(false)
 const isResizing = ref(false)
 const startY = ref(0)
 const startHeight = ref(0)
+const showEmojiPicker = ref(false)
 
 watch(() => props.modelValue, (newVal) => {
   if (newVal !== state.content) {
@@ -134,6 +148,22 @@ const insertText = (text) => {
     textarea.focus()
     textarea.selectionStart = textarea.selectionEnd = start + text.length
   }, 0)
+}
+
+// 表情功能
+const toggleEmojiPicker = () => {
+  showEmojiPicker.value = !showEmojiPicker.value
+}
+
+const insertEmoji = (emoji) => {
+  if (emoji && emoji.startsWith('[emoji:')) {
+    // 图片表情：转为 markdown 图片语法插入
+    const url = emoji.slice(7, -1)
+    insertText(`![表情](${url})`)
+  } else {
+    // 文本表情（颜文字）：直接插入
+    insertText(emoji + ' ')
+  }
 }
 
 const insertFormat = (type) => {
@@ -402,6 +432,11 @@ defineExpose({
   background: var(--bs-primary);
   color: #fff;
   transform: translateY(0);
+}
+
+.md-editor__btn.active {
+  background: rgba(var(--bs-primary-rgb), 0.12);
+  color: var(--bs-primary);
 }
 
 .md-editor__textarea {

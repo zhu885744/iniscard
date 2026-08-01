@@ -1,13 +1,27 @@
 <template>
   <div class="attachments-page-wrapper mt-2">
+    <!-- 未登录提示 -->
+    <div v-if="!isLoggedIn" class="card shadow-sm">
+      <div class="card-body text-center py-5">
+        <i class="bi bi-lock text-muted" style="font-size: 3rem;"></i>
+        <p class="mt-3 text-muted mb-3">请先登录后查看附件</p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button class="btn btn-primary btn-sm px-4" @click="handleToLogin">登录</button>
+          <button class="btn btn-outline-primary btn-sm px-4" @click="handleToRegister">注册</button>
+        </div>
+      </div>
+    </div>
+
+    <template v-else>
     <!-- 页面标题 -->
     <div class="card shadow-sm mb-2">
       <div class="card-body">
         <h5 class="card-title mb-1">
           <i class="bi bi-folder2-open me-2"></i>
           附件管理
+          <span v-if="isAdmin" class="badge bg-danger ms-2">管理员</span>
         </h5>
-        <p class="text-muted card-text mb-0">共有 {{ totalCount }} 个附件</p>
+        <p class="text-muted card-text mb-0">共有 {{ totalCount }} 个附件{{ isAdmin ? '（全部）' : '（我的）' }}</p>
       </div>
     </div>
 
@@ -39,47 +53,8 @@
             </div>
           </div>
 
-          <!-- 业务类型筛选 -->
-          <div class="col-6 col-md-2">
-            <select
-              v-model="filters.target_type"
-              class="form-select form-select-sm"
-              @change="handleFilterChange"
-            >
-              <option value="">全部类型</option>
-              <option v-for="t in targetTypeOptions" :key="t" :value="t">{{ t }}</option>
-            </select>
-          </div>
-
-          <!-- 文件扩展名筛选 -->
-          <div class="col-6 col-md-2">
-            <select
-              v-model="filters.file_ext"
-              class="form-select form-select-sm"
-              @change="handleFilterChange"
-            >
-              <option value="">全部格式</option>
-              <option v-for="ext in fileExtOptions" :key="ext" :value="ext">{{ ext }}</option>
-            </select>
-          </div>
-
-          <!-- 存储驱动筛选 -->
-          <div class="col-6 col-md-2">
-            <select
-              v-model="filters.storage_driver"
-              class="form-select form-select-sm"
-              @change="handleFilterChange"
-            >
-              <option value="">全部存储</option>
-              <option value="local">本地</option>
-              <option value="oss">阿里云OSS</option>
-              <option value="cos">腾讯云COS</option>
-              <option value="kodo">七牛云KODO</option>
-            </select>
-          </div>
-
           <!-- 排序 -->
-          <div class="col-6 col-md-2">
+          <div class="col-8">
             <select
               v-model="filters.order"
               class="form-select form-select-sm"
@@ -276,15 +251,19 @@
         </div>
       </div>
     </div>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, reactive, onMounted, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import { request } from '@/utils/network'
 import { useCommStore } from '@/store/comm'
 import { usePageTitle, toast } from '@/utils/app'
 import * as bootstrap from 'bootstrap/dist/js/bootstrap.bundle.min.js'
+
+const router = useRouter()
 
 // 页面标题
 const { setDynamicTitle } = usePageTitle({
@@ -322,6 +301,7 @@ let previewModalInstance = null
 
 // 当前登录用户
 const currentUser = computed(() => store.login?.user || null)
+const isLoggedIn = computed(() => !!currentUser.value)
 const isAdmin = computed(() => {
   const user = currentUser.value
   if (!user) return false
@@ -329,6 +309,10 @@ const isAdmin = computed(() => {
   const groups = user?.result?.auth?.group?.list || []
   return groups.some(g => g.key === 'admin')
 })
+
+// 登录/注册跳转
+const handleToLogin = () => router.push('/login')
+const handleToRegister = () => router.push('/register')
 
 // 计算属性
 const totalPages = computed(() => {
@@ -546,7 +530,9 @@ const deleteAttachment = async (file) => {
 
 // 组件挂载
 onMounted(() => {
-  fetchAttachments()
+  if (isLoggedIn.value) {
+    fetchAttachments()
+  }
 })
 </script>
 

@@ -396,6 +396,47 @@ body {
   box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.12);
 }
 
+/* contenteditable 富文本编辑器（评论/留言/动态通用） */
+.wx-contenteditable {
+  outline: none;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  word-break: break-word;
+  position: relative;
+  border-radius: var(--wx-radius-sm);
+  transition: var(--wx-transition);
+}
+
+.wx-contenteditable:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.12);
+}
+
+.wx-contenteditable.is-empty::before {
+  content: attr(data-placeholder);
+  color: var(--bs-secondary-color);
+  pointer-events: none;
+  position: absolute;
+  left: 0.75rem;
+  top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.wx-contenteditable .editor-emoji,
+.wx-contenteditable .editor-image {
+  vertical-align: middle;
+  display: inline-block;
+}
+
+.wx-contenteditable img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
 /* 统一标签 */
 .wx-tag {
   display: inline-flex;

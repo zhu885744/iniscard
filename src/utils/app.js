@@ -1089,6 +1089,25 @@ const app = {
   registerLogReporter
 }
 
+// 头衔颜色映射 - 修仙体系
+const TITLE_COLOR_MAP = {
+  '掌门': 'title-zhangmen',
+  '长老': 'title-zhanglao',
+  '护法': 'title-hufa',
+  '内门弟子': 'title-neimen',
+  '外门弟子': 'title-waimen',
+  '炼气修士': 'title-lianqi',
+  '筑基修士': 'title-zhuji',
+  '结丹修士': 'title-jiedan',
+  '元婴老祖': 'title-yuanying',
+  '化神大能': 'title-huashen'
+}
+
+const getTitleColorClass = (title) => {
+  if (!title || !String(title).trim()) return ''
+  return TITLE_COLOR_MAP[String(title).trim()] || 'title-default'
+}
+
 export {
   config,
   getConfig as get,
@@ -1112,7 +1131,8 @@ export {
   validateComment,
   validateUsername,
   validatePassword,
-  validateEmail
+  validateEmail,
+  getTitleColorClass
 }
 
 export default app

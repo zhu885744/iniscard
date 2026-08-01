@@ -243,6 +243,33 @@
               </div>
 
               <div class="mb-3">
+                <label class="form-label">头衔</label>
+                <input
+                  type="text"
+                  v-model="formData.title"
+                  class="form-control"
+                  placeholder="请选择预设头衔"
+                  disabled
+                >
+                <div class="preset-titles mt-2">
+                  <button
+                    v-for="title in PRESET_TITLES"
+                    :key="title"
+                    type="button"
+                    class="preset-title-item title-badge"
+                    :class="[getTitleColorClass(title), { 'is-selected': formData.title === title }]"
+                    @click="selectPresetTitle(title)"
+                  >
+                    {{ title }}
+                  </button>
+                </div>
+                <div class="text-muted small mt-1">
+                  <i class="bi bi-info-circle me-1"></i>
+                  点击预设头衔快速应用，保存后生效
+                </div>
+              </div>
+
+              <div class="mb-3">
                 <label for="description" class="form-label">个人简介</label>
                 <textarea 
                   id="description" 
@@ -318,7 +345,7 @@
 <script setup>
 import { ref, reactive, onMounted, watch, nextTick } from 'vue'
 import { request, checkFileType } from '@/utils/network'
-import { toast, getSync } from '@/utils/app'
+import { toast, getSync, getTitleColorClass } from '@/utils/app'
 import { useCommStore } from '@/store/comm'
 import defaultAvatar from '@/assets/img/avatar.png'
 import Cropper from 'cropperjs'
@@ -330,6 +357,19 @@ const DEFAULT_AVATARS = [
   'https://img.zhuxu.asia/tx/3.png',
   'https://img.zhuxu.asia/tx/4.png',
   'https://img.zhuxu.asia/tx/5.png'
+]
+
+const PRESET_TITLES = [
+  '掌门',
+  '长老',
+  '护法',
+  '内门弟子',
+  '外门弟子',
+  '炼气修士',
+  '筑基修士',
+  '结丹修士',
+  '元婴老祖',
+  '化神大能'
 ]
 
 const store = useCommStore()
@@ -351,7 +391,8 @@ const formData = reactive({
   nickname: '',
   gender: 0,
   description: '',
-  avatar: ''
+  avatar: '',
+  title: ''
 })
 
 const userContact = reactive({
@@ -539,6 +580,11 @@ const selectDefaultAvatar = (url) => {
   toast.success('已选择默认头像，请点击"保存修改"完成更新')
 }
 
+const selectPresetTitle = (title) => {
+  formData.title = title
+  toast.success('头衔已应用，请点击"保存修改"完成更新')
+}
+
 const removeAvatar = () => {
   formData.avatar = ''
   toast.info('头像已移除，请点击"保存修改"完成更新')
@@ -560,7 +606,8 @@ const updateBasicInfo = async () => {
       id: formData.id,
       nickname: formData.nickname,
       description: formData.description,
-      avatar: formData.avatar
+      avatar: formData.avatar,
+      title: formData.title
     }
     
     // 只有选择了性别才传递gender字段
@@ -574,9 +621,9 @@ const updateBasicInfo = async () => {
       toast.success('用户信息更新成功')
       await syncUserInfo()
       Object.assign(originalData, { ...formData })
-      setTimeout(() => {
+      /* setTimeout(() => {
         window.location.reload()
-      }, 1500)
+      }, 1500) */
     } else {
       toast.error(res.msg || '用户信息更新失败')
     }
@@ -625,6 +672,7 @@ const fetchUserInfo = () => {
       
       formData.description = userInfo.description || ''
       formData.avatar = userInfo.avatar || ''
+      formData.title = userInfo.title || ''
       Object.assign(originalData, { ...formData })
       userContact.phone = userInfo.phone || ''
       userContact.email = userInfo.email || ''
@@ -737,6 +785,36 @@ watch(
   font-weight: 500;
   margin-bottom: 0.375rem;
   color: var(--bs-body-color);
+}
+
+/* 预设头衔选择 */
+.preset-titles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preset-title-item {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8125rem;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-sm);
+  color: var(--bs-body-color);
+  cursor: pointer;
+  transition: var(--wx-transition);
+}
+
+.preset-title-item:hover {
+  border-color: var(--bs-primary);
+  color: var(--bs-primary);
+  transform: translateY(-1px);
+}
+
+.preset-title-item.is-selected {
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: #fff;
 }
 
 .skeleton-loader {
@@ -859,5 +937,28 @@ watch(
   .cropper-wrapper {
     height: 250px;
   }
+}
+
+/* 头衔颜色 - 修仙体系 */
+.title-badge {
+  color: #fff;
+  font-weight: 500;
+  border: none;
+}
+.title-zhangmen { background: linear-gradient(135deg, #f6d365, #fda085) !important; color: #5a3e00 !important; }
+.title-zhanglao { background: #8e44ad !important; }
+.title-hufa { background: #c0392b !important; }
+.title-neimen { background: #2980b9 !important; }
+.title-waimen { background: #16a085 !important; }
+.title-lianqi { background: #27ae60 !important; }
+.title-zhuji { background: #8bc34a !important; color: #1a3d00 !important; }
+.title-jiedan { background: #e67e22 !important; }
+.title-yuanying { background: #6c5ce7 !important; }
+.title-huashen { background: #00b894 !important; }
+.title-default { background: #6c757d !important; }
+
+.preset-title-item.is-selected {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
 }
 </style>

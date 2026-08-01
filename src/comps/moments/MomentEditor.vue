@@ -12,17 +12,33 @@
 
       <!-- 内容输入 -->
       <div class="mb-3">
-        <textarea
-          v-model="formData.content"
-          class="form-control border border-secondary-subtle bg-body"
-          placeholder="分享你的想法..."
-          rows="4"
-          maxlength="2000"
-          style="resize: vertical;"
-        ></textarea>
+        <div
+          ref="publishEditorRef"
+          class="form-control border border-secondary-subtle bg-body wx-contenteditable"
+          :class="{ 'bg-dark border-dark-subtle': isDarkMode, 'is-empty': !formData.content }"
+          contenteditable="true"
+          data-placeholder="分享你的想法..."
+          @input="onContentInput"
+          style="min-height: 100px; max-height: 300px; overflow-y: auto;"
+        ></div>
         <div class="d-flex justify-content-between mt-1">
+          <button
+            type="button"
+            class="wx-btn-outline btn-sm emoji-button"
+            @click="toggleEmojiPicker('publish')"
+            :class="{ active: showEmojiPicker && activeEditorMode === 'publish' }"
+          >
+            <i class="bi bi-emoji-smile"></i> 表情
+          </button>
           <small class="text-muted">{{ formData.content.length }}/2000</small>
         </div>
+        <!-- 表情选择面板 -->
+        <i-emoji-picker
+          v-if="activeEditorMode === 'publish'"
+          v-model="showEmojiPicker"
+          :is-dark-mode="isDarkMode"
+          @select="insertEmoji"
+        />
       </div>
 
       <!-- 图片上传 -->
@@ -115,17 +131,33 @@
           <div class="modal-body">
             <!-- 内容输入 -->
             <div class="mb-3">
-              <textarea
-                v-model="formData.content"
-                class="form-control border border-secondary-subtle bg-body"
-                placeholder="分享你的想法..."
-                rows="4"
-                maxlength="2000"
-                style="resize: vertical;"
-              ></textarea>
+              <div
+                ref="editEditorRef"
+                class="form-control border border-secondary-subtle bg-body wx-contenteditable"
+                :class="{ 'bg-dark border-dark-subtle': isDarkMode, 'is-empty': !formData.content }"
+                contenteditable="true"
+                data-placeholder="分享你的想法..."
+                @input="onContentInput"
+                style="min-height: 100px; max-height: 300px; overflow-y: auto;"
+              ></div>
               <div class="d-flex justify-content-between mt-1">
+                <button
+                  type="button"
+                  class="wx-btn-outline btn-sm emoji-button"
+                  @click="toggleEmojiPicker('edit')"
+                  :class="{ active: showEmojiPicker && activeEditorMode === 'edit' }"
+                >
+                  <i class="bi bi-emoji-smile"></i> 表情
+                </button>
                 <small class="text-muted">{{ formData.content.length }}/2000</small>
               </div>
+              <!-- 表情选择面板 -->
+              <i-emoji-picker
+                v-if="activeEditorMode === 'edit'"
+                v-model="showEmojiPicker"
+                :is-dark-mode="isDarkMode"
+                @select="insertEmoji"
+              />
             </div>
 
             <!-- 图片上传 -->
@@ -211,11 +243,16 @@ import { ref, computed, watch, onBeforeUnmount, nextTick } from 'vue'
 import { request, uploadImage as uploadImageUtil } from '@/utils/network'
 import { toast } from '@/utils/app'
 import * as bootstrap from 'bootstrap/dist/js/bootstrap.bundle.min.js'
+import iEmojiPicker from '@/comps/custom/i-emoji-picker.vue'
 
 const props = defineProps({
   editMoment: {
     type: Object,
     default: null
+  },
+  isDarkMode: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -235,6 +272,12 @@ const uploadingImage = ref(false)
 const showImageUrlInput = ref(false)
 const newImageUrl = ref('')
 const regionValues = ref({})
+
+// 富文本编辑器相关
+const publishEditorRef = ref(null)
+const editEditorRef = ref(null)
+const showEmojiPicker = ref(false)
+const activeEditorMode = ref('publish')
 
 // 是否编辑模式
 const isEditing = computed(() => !!props.editMoment)
@@ -278,11 +321,109 @@ watch(() => props.editMoment, (moment) => {
       images: moment.images || '',
       location: moment.location || ''
     }
+    activeEditorMode.value = 'edit'
     showModal()
+    // 弹窗渲染后设置编辑器内容
+    nextTick(() => {
+      setTimeout(() => {
+        if (editEditorRef.value) {
+          editEditorRef.value.innerHTML = contentToHtml(formData.value.content)
+        }
+      }, 100)
+    })
   } else {
+    activeEditorMode.value = 'publish'
     hideModal()
   }
 }, { immediate: true })
+
+// ===== contenteditable 编辑器辅助函数 =====
+// 将存储格式的内容转为HTML（[emoji:url] -> img）
+const contentToHtml = (content) => {
+  if (!content) return ''
+  let html = content
+  html = html.replace(/\[emoji:(https?:\/\/[^\]]+|\/[^\]]+)\]/g, '<img src="$1" data-emoji="$1" class="editor-emoji" style="width: 28px; height: 28px; vertical-align: middle; display: inline-block; object-fit: contain; margin: 0 2px;">')
+  html = html.replace(/\n/g, '<br>')
+  return html
+}
+
+// 从contenteditable div中提取纯文本内容，emoji图片转为[emoji:url]格式
+const getEditorContent = (el) => {
+  if (!el) return ''
+  const clone = el.cloneNode(true)
+  const imgs = clone.querySelectorAll('img[data-emoji]')
+  imgs.forEach(img => {
+    const url = img.getAttribute('data-emoji') || img.src || ''
+    const textNode = document.createTextNode(`[emoji:${url}]`)
+    img.parentNode.replaceChild(textNode, img)
+  })
+  return clone.innerText.trim()
+}
+
+const clearEditor = (el) => {
+  if (!el) return
+  el.innerHTML = ''
+}
+
+// 在光标位置插入HTML
+const insertHTMLAtCursor = (html, editorEl) => {
+  if (!editorEl) return
+  editorEl.focus()
+  const selection = window.getSelection()
+  if (!selection || selection.rangeCount === 0) {
+    editorEl.innerHTML += html
+    return
+  }
+  const range = selection.getRangeAt(0)
+  range.deleteContents()
+  const temp = document.createElement('div')
+  temp.innerHTML = html
+  const frag = document.createDocumentFragment()
+  let lastNode = null
+  while (temp.firstChild) {
+    lastNode = temp.firstChild
+    frag.appendChild(temp.firstChild)
+  }
+  range.insertNode(frag)
+  if (lastNode) {
+    range.setStartAfter(lastNode)
+    range.collapse(true)
+  }
+  selection.removeAllRanges()
+  selection.addRange(range)
+}
+
+// 获取当前活跃编辑器
+const getActiveEditor = () => {
+  return activeEditorMode.value === 'edit' ? editEditorRef.value : publishEditorRef.value
+}
+
+// 内容输入事件
+const onContentInput = () => {
+  formData.value.content = getEditorContent(getActiveEditor())
+}
+
+// 表情功能
+const toggleEmojiPicker = (mode) => {
+  activeEditorMode.value = mode
+  showEmojiPicker.value = !showEmojiPicker.value
+}
+
+const insertEmoji = (emoji) => {
+  const editor = getActiveEditor()
+  if (!editor) {
+    formData.value.content += emoji
+    return
+  }
+  if (emoji && emoji.startsWith('[emoji:')) {
+    const url = emoji.slice(7, -1)
+    const imgHtml = `<img src="${url}" data-emoji="${url}" class="editor-emoji" style="width: 28px; height: 28px; vertical-align: middle; display: inline-block; object-fit: contain; margin: 0 2px;">&nbsp;`
+    insertHTMLAtCursor(imgHtml, editor)
+  } else {
+    insertHTMLAtCursor(emoji + ' ', editor)
+  }
+  onContentInput()
+}
 
 onBeforeUnmount(() => {
   if (modalInstance) {
@@ -445,6 +586,9 @@ const resetForm = () => {
     location: ''
   }
   regionValues.value = {}
+  clearEditor(publishEditorRef.value)
+  clearEditor(editEditorRef.value)
+  showEmojiPicker.value = false
 }
 
 // 暴露方法供父组件调用
@@ -454,6 +598,13 @@ defineExpose({ resetForm })
 <style scoped>
 .moment-editor {
   margin-bottom: 1rem;
+}
+
+/* 表情按钮激活态 */
+.emoji-button.active {
+  color: var(--bs-primary);
+  border-color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.08);
 }
 
 /* 图片预览网格 */

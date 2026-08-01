@@ -68,20 +68,20 @@
           <div class="profile-tags-row">
             <span
               v-if="userInfo.gender === 'boy' || userInfo.gender === 1"
-              class="tag-tag tag-gender"
+              class="badge bg-primary text-white rounded-pill"
             >
               <i class="bi bi-gender-male"></i> 男
             </span>
             <span
               v-else-if="userInfo.gender === 'girl' || userInfo.gender === 2"
-              class="tag-tag tag-gender tag-gender-female"
+              class="badge bg-danger text-white rounded-pill"
             >
               <i class="bi bi-gender-female"></i> 女
             </span>
-            <span v-if="userInfo.title" class="tag-tag tag-role-icon">
-              <i class="bi bi-person-badge"></i> {{ userInfo.title }}
+            <span v-if="userInfo.title || userInfo.json?.title" class="badge rounded-pill title-badge" :class="getTitleColorClass(userInfo.json?.title || userInfo.title)">
+              <i class="bi bi-person-badge"></i> {{ userInfo.json?.title || userInfo.title }}
             </span>
-            <span class="tag-tag tag-date">
+            <span class="badge bg-light text-dark rounded-pill">
               <i class="bi bi-calendar3"></i> 注册于 {{ formatDate(userInfo.create_time) }}
             </span>
           </div>
@@ -614,7 +614,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { request, cache } from '@/utils/network'
 import LevelDisplay from '@/comps/custom/LevelDisplay.vue'
 import { useCommStore } from '@/store/comm'
-import { usePageTitle, toast } from '@/utils/app'
+import { usePageTitle, toast, getTitleColorClass } from '@/utils/app'
 import utils from '@/utils/utils'
 import defaultAvatar from '@/assets/img/avatar.png'
 
@@ -1407,14 +1407,15 @@ onMounted(() => {
 
 .avatar-online-dot {
   position: absolute;
-  bottom: 8px;
-  right: 8px;
-  width: 14px;
-  height: 14px;
+  bottom: 1px;
+  right: 1px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background-color: #10b981;
   border: 2px solid var(--bs-body-bg);
   box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+  z-index: 2;
 }
 
 .profile-info {
@@ -1494,9 +1495,6 @@ onMounted(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background-color: var(--bs-secondary-bg-subtle, rgba(0, 0, 0, 0.03));
-  border-radius: 0.5rem;
   margin-bottom: 1rem;
 }
 
@@ -2018,4 +2016,22 @@ onMounted(() => {
     height: 1.75rem;
   }
 }
+
+/* 头衔颜色 - 修仙体系 */
+.title-badge {
+  color: #fff;
+  font-weight: 500;
+  border: none;
+}
+.title-zhangmen { background: linear-gradient(135deg, #f6d365, #fda085) !important; color: #5a3e00 !important; }
+.title-zhanglao { background: #8e44ad !important; }
+.title-hufa { background: #c0392b !important; }
+.title-neimen { background: #2980b9 !important; }
+.title-waimen { background: #16a085 !important; }
+.title-lianqi { background: #27ae60 !important; }
+.title-zhuji { background: #8bc34a !important; color: #1a3d00 !important; }
+.title-jiedan { background: #e67e22 !important; }
+.title-yuanying { background: #6c5ce7 !important; }
+.title-huashen { background: #00b894 !important; }
+.title-default { background: #6c757d !important; }
 </style>
