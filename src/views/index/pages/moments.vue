@@ -3,29 +3,29 @@
     <!-- 单条动态详情视图 -->
     <div v-if="singleMoment" class="moment-detail">
       <div class="mb-3">
-        <router-link to="/moments" class="btn btn-sm btn-primary">
+        <router-link to="/moments" class="wx-btn-gradient">
           <i class="bi bi-arrow-left me-1"></i>返回动态列表
         </router-link>
       </div>
 
       <!-- 骨架屏 -->
-      <div v-if="detailLoading" class="card shadow-sm mb-3">
+      <div v-if="detailLoading" class="wx-card mb-3">
         <div class="card-body p-3">
           <div class="d-flex align-items-center mb-3">
-            <div class="skeleton rounded-circle me-2" style="width:40px;height:40px;"></div>
+            <div class="wx-skeleton me-2" style="width:40px;height:40px;"></div>
             <div>
-              <div class="skeleton mb-1" style="width:100px;height:16px;"></div>
-              <div class="skeleton" style="width:80px;height:12px;"></div>
+              <div class="wx-skeleton mb-1" style="width:100px;height:16px;"></div>
+              <div class="wx-skeleton" style="width:80px;height:12px;"></div>
             </div>
           </div>
-          <div class="skeleton mb-2" style="width:100%;height:14px;"></div>
-          <div class="skeleton mb-2" style="width:80%;height:14px;"></div>
-          <div class="skeleton" style="width:60%;height:14px;"></div>
+          <div class="wx-skeleton mb-2" style="width:100%;height:14px;"></div>
+          <div class="wx-skeleton mb-2" style="width:80%;height:14px;"></div>
+          <div class="wx-skeleton" style="width:60%;height:14px;"></div>
         </div>
       </div>
 
       <!-- 动态卡片（评论区已内嵌） -->
-      <div v-else-if="singleMoment" class="card shadow-sm mb-3">
+      <div v-else-if="singleMoment" class="wx-card moment-item mb-3">
         <div class="card-body p-3">
           <MomentCard
             :moment="singleMoment"
@@ -56,7 +56,7 @@
       <div class="d-flex align-items-center justify-content-between mb-3">
         <div class="d-flex align-items-center gap-2">
           <button
-            class="btn btn-sm btn-primary"
+            class="wx-btn-gradient"
           >
             全部
           </button>
@@ -65,7 +65,7 @@
         <div class="d-flex align-items-center gap-2">
           <button
             v-if="isLogin"
-            class="btn btn-sm btn-outline-primary"
+            class="wx-btn-outline"
             @click="showEditor = !showEditor"
           >
             <i class="bi" :class="showEditor ? 'bi-eye-slash' : 'bi-pencil-square'"></i>
@@ -76,25 +76,25 @@
 
       <!-- 骨架屏 -->
       <div v-if="loading" class="space-y-3">
-        <div v-for="i in 3" :key="i" class="card shadow-sm mb-3">
+        <div v-for="i in 3" :key="i" class="wx-card mb-3">
           <div class="card-body p-3">
             <div class="d-flex align-items-center mb-3">
-              <div class="skeleton rounded-circle me-2" style="width:40px;height:40px;"></div>
+              <div class="wx-skeleton me-2" style="width:40px;height:40px;"></div>
               <div>
-                <div class="skeleton mb-1" style="width:100px;height:16px;"></div>
-                <div class="skeleton" style="width:80px;height:12px;"></div>
+                <div class="wx-skeleton mb-1" style="width:100px;height:16px;"></div>
+                <div class="wx-skeleton" style="width:80px;height:12px;"></div>
               </div>
             </div>
-            <div class="skeleton mb-2" style="width:100%;height:14px;"></div>
-            <div class="skeleton mb-2" style="width:80%;height:14px;"></div>
-            <div class="skeleton" style="width:60%;height:14px;"></div>
+            <div class="wx-skeleton mb-2" style="width:100%;height:14px;"></div>
+            <div class="wx-skeleton mb-2" style="width:80%;height:14px;"></div>
+            <div class="wx-skeleton" style="width:60%;height:14px;"></div>
           </div>
         </div>
       </div>
 
       <!-- 动态列表 -->
       <div v-else-if="moments.length > 0">
-        <div v-for="moment in moments" :key="moment.id" class="card shadow-sm mb-3">
+        <div v-for="moment in moments" :key="moment.id" class="wx-card wx-card-hover moment-item mb-3">
           <div class="card-body p-3">
             <MomentCard
               :moment="moment"
@@ -131,10 +131,10 @@
       </div>
 
       <!-- 空状态 -->
-      <div v-else class="text-center py-5">
-        <i class="bi bi-inbox fs-1 text-muted"></i>
-        <p class="text-muted mt-2 mb-0">暂无动态</p>
-        <button v-if="isLogin" class="btn btn-primary mt-3" @click="showEditor = true">
+      <div v-else class="wx-empty-state">
+        <i class="bi bi-inbox"></i>
+        <p>暂无动态</p>
+        <button v-if="isLogin" class="wx-btn-gradient mt-3" @click="showEditor = true">
           <i class="bi bi-pencil-square me-1"></i>发布第一条动态
         </button>
       </div>
@@ -346,32 +346,42 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 骨架屏动画 */
-.skeleton {
-  background: linear-gradient(90deg, var(--bs-secondary-bg) 25%, var(--bs-tertiary-bg) 50%, var(--bs-secondary-bg) 75%);
-  background-size: 200% 100%;
-  animation: skeleton-loading 1.5s ease-in-out infinite;
-}
-
-@keyframes skeleton-loading {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* 动态项过渡 */
+/* 动态卡片容器：覆盖 wx-card 的 overflow:hidden，
+   避免 MomentCard 操作面板下拉被裁切 */
 .moment-item {
-  transition: all 0.3s ease;
+  overflow: visible;
+}
+
+/* 分页美化 */
+.page-link {
+  border-radius: var(--wx-radius-sm);
+  margin: 0 0.2rem;
+  color: var(--bs-body-color);
+  border-color: var(--bs-border-color);
+  transition: var(--wx-transition);
+}
+
+.page-link:hover {
+  color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.05);
+}
+
+.page-item.active .page-link {
+  background: var(--wx-gradient-primary);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.page-item.disabled .page-link {
+  color: var(--bs-tertiary-color);
+  opacity: 0.6;
 }
 
 /* 移动端适配 */
 @media (max-width: 768px) {
-  .moments-page {
-    padding: 0.5rem;
+  .page-link {
+    margin: 0 0.1rem;
   }
-}
-
-/* 字体放大 */
-.btn-sm {
-  font-size: 0.95rem;
 }
 </style>

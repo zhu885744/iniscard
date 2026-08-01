@@ -39,10 +39,10 @@
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" @click="closeCropperModal">取消</button>
+            <button type="button" class="btn wx-btn-outline" @click="closeCropperModal">取消</button>
             <button 
               type="button" 
-              class="btn btn-primary" 
+              class="btn wx-btn-gradient" 
               @click="uploadCroppedImage"
               :disabled="uploading"
             >
@@ -56,7 +56,7 @@
 
     <div v-if="loading" class="row">
       <div class="col-md-4 mb-4">
-        <div class="card">
+        <div class="card wx-card">
           <div class="card-body">
             <div class="skeleton-loader" style="height: 20px; width: 60%; margin-bottom: 1.5rem;"></div>
             <div class="text-center mb-4">
@@ -68,7 +68,7 @@
         </div>
       </div>
       <div class="col-md-8">
-        <div class="card">
+        <div class="card wx-card">
           <div class="card-body">
             <div class="skeleton-loader" style="height: 20px; width: 60%; margin-bottom: 1.5rem;"></div>
             <div class="space-y-4">
@@ -98,7 +98,7 @@
     <div v-else class="row">
       <!-- 头像设置 -->
       <div class="col-md-4 mb-4">
-        <div class="card">
+        <div class="card wx-card">
           <div class="card-body text-center">
             <h6 class="card-title mb-3">头像设置</h6>
             <div class="avatar-upload-container mb-4">
@@ -113,7 +113,7 @@
             <div class="d-flex flex-column gap-2 mb-3">
               <button 
                 type="button" 
-                class="btn btn-primary btn-sm"
+                class="btn btn-sm wx-btn-gradient"
                 @click="handleUploadAvatar"
                 :disabled="uploading"
               >
@@ -122,14 +122,14 @@
               </button>
               <button 
                 type="button" 
-                class="btn btn-outline-secondary btn-sm"
+                class="btn btn-sm wx-btn-outline"
                 @click="showAvatarUrlInput = !showAvatarUrlInput"
               >
                 <i class="bi bi-link-45deg me-2"></i>自定义链接
               </button>
             </div>
             <div v-if="showAvatarUrlInput" class="mb-3">
-              <div class="input-group input-group-sm">
+              <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-globe"></i></span>
                 <input 
                   type="text" 
@@ -140,7 +140,7 @@
                 >
                 <button 
                   type="button" 
-                  class="btn btn-outline-primary btn-sm"
+                  class="btn btn-sm wx-btn-outline"
                   @click="applyCustomAvatar"
                   :disabled="!customAvatarUrl.trim()"
                 >
@@ -190,7 +190,7 @@
 
       <!-- 基本信息表单 -->
       <div class="col-md-8">
-        <div class="card">
+        <div class="card wx-card">
           <div class="card-body">
             <h6 class="card-title mb-3">个人信息</h6>
             <form @submit.prevent="updateBasicInfo">
@@ -292,7 +292,7 @@
               <div class="d-flex gap-2">
                 <button 
                   type="submit" 
-                  class="btn btn-primary"
+                  class="btn wx-btn-gradient"
                   :disabled="saving"
                 >
                   <i class="bi bi-save me-2"></i>
@@ -300,7 +300,7 @@
                 </button>
                 <button 
                   type="button" 
-                  class="btn btn-outline-secondary"
+                  class="btn wx-btn-outline"
                   @click="resetForm"
                   :disabled="saving"
                 >
@@ -656,7 +656,8 @@ watch(
   height: 120px;
   object-fit: cover;
   border: 3px solid var(--bs-border-color);
-  transition: all 0.2s ease;
+  border-radius: 50%;
+  transition: var(--wx-transition);
 }
 
 /* 默认头像选择网格 */
@@ -675,7 +676,7 @@ watch(
   border-radius: 50%;
   cursor: pointer;
   overflow: hidden;
-  transition: all 0.2s ease;
+  transition: var(--wx-transition);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -684,7 +685,7 @@ watch(
 .default-avatar-item:hover {
   border-color: var(--bs-primary);
   transform: scale(1.08);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--wx-shadow-md);
 }
 
 .default-avatar-item.is-selected {
@@ -713,39 +714,36 @@ watch(
 
 .avatar-image:hover {
   transform: scale(1.05);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--wx-shadow-md);
 }
 
 .form-control {
-  border-radius: 0.375rem;
-  transition: all 0.2s ease;
-  padding: 0.625rem 0.75rem;
-  font-size: 0.875rem;
+  border-radius: var(--wx-radius-sm);
+  transition: var(--wx-transition);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border: 1px solid var(--bs-border-color);
 }
 
 .form-control:focus {
-  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
   border-color: var(--bs-primary);
-}
-
-.btn {
-  border-radius: 0.375rem;
-  transition: all 0.2s ease;
-  padding: 0.625rem 1rem;
-  font-size: 0.875rem;
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15);
 }
 
 .form-label {
   font-size: 0.875rem;
   font-weight: 500;
   margin-bottom: 0.375rem;
+  color: var(--bs-body-color);
 }
 
 .skeleton-loader {
-  background: linear-gradient(90deg, var(--bs-tertiary-bg) 25%, rgba(255, 255, 255, 0.1) 50%, var(--bs-tertiary-bg) 75%);
+  background: linear-gradient(90deg, var(--bs-tertiary-bg) 25%, var(--bs-border-color) 50%, var(--bs-tertiary-bg) 75%);
   background-size: 200% 100%;
   animation: skeleton-loading 1.5s ease-in-out infinite;
-  border-radius: 0.25rem;
+  border-radius: var(--wx-radius-sm);
 }
 
 @keyframes skeleton-loading {
@@ -806,7 +804,7 @@ watch(
   width: 100%;
   height: 350px;
   background: var(--bs-tertiary-bg);
-  border-radius: 8px;
+  border-radius: var(--wx-radius-md);
   overflow: hidden;
 }
 

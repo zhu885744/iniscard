@@ -11,10 +11,11 @@
             aria-modal="true"
             :id="`${state.item.type}Modal`"
         >
-            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 450px; margin: 1.75rem auto;">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" :id="`${state.item.type}ModalLabel`">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable auth-modal-dialog" style="max-width: 440px; margin: 1.75rem auto;">
+                <div class="modal-content auth-modal-content">
+                    <div class="modal-header auth-modal-header">
+                        <h5 class="modal-title d-flex align-items-center" :id="`${state.item.type}ModalLabel`">
+                            <i class="bi me-2" :class="getModalIcon"></i>
                             {{ getModalTitle }}
                         </h5>
                         <button type="button" class="btn-close" @click="method.hide()" aria-label="Close"></button>
@@ -26,15 +27,18 @@
                             <!-- 账号密码登录表单 -->
                             <form key="password-login" v-if="state.item.type === 'login'" @submit.prevent="method.login()">
                                 <div class="mb-3">
-                                    <label for="loginAccountInput" class="form-label">帐号</label>
-                                    <input type="text" 
-                                           class="form-control"
-                                           id="loginAccountInput"
-                                           v-model="state.struct.account"
-                                           placeholder="帐号 | 邮箱 | 手机号"
-                                           required
-                                           autocomplete="username"
+                                    <label for="loginAccountInput" class="form-label auth-form-label">帐号</label>
+                                    <div class="input-group auth-input-group">
+                                        <span class="input-group-text auth-input-icon"><i class="bi bi-person"></i></span>
+                                        <input type="text"
+                                               class="form-control"
+                                               id="loginAccountInput"
+                                               v-model="state.struct.account"
+                                               placeholder="帐号 | 邮箱 | 手机号"
+                                               required
+                                               autocomplete="username"
                                            :class="{ 'is-invalid': state.errors.account, 'is-valid': state.valid.account }">
+                                    </div>
                                     <div v-if="state.errors.account" class="invalid-feedback">
                                         {{ state.errors.account }}
                                     </div>
@@ -42,11 +46,12 @@
                                         格式正确
                                     </div>
                                 </div>
-                                
+
                                 <div class="mb-3">
-                                    <label for="loginPasswordInput" class="form-label">密码</label>
-                                    <div class="input-group">
-                                        <input :type="showPassword ? 'text' : 'password'" 
+                                    <label for="loginPasswordInput" class="form-label auth-form-label">密码</label>
+                                    <div class="input-group auth-input-group">
+                                        <span class="input-group-text auth-input-icon"><i class="bi bi-lock"></i></span>
+                                        <input :type="showPassword ? 'text' : 'password'"
                                                class="form-control"
                                                id="loginPasswordInput"
                                                v-model="state.struct.password"
@@ -55,8 +60,8 @@
                                                required
                                                autocomplete="current-password"
                                                :class="{ 'is-invalid': state.errors.password, 'is-valid': state.valid.password }">
-                                        <button class="btn btn-outline-secondary"
-                                                type="button" 
+                                        <button class="btn auth-password-toggle"
+                                                type="button"
                                                 @click="showPassword = !showPassword">
                                             <i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
                                         </button>
@@ -70,37 +75,38 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <button type="submit" 
-                                            class="btn btn-secondary w-100"
+                                    <button type="submit"
+                                            class="btn auth-submit-btn w-100"
                                             :disabled="state.item.wait || !isLoginFormValid">
                                         <span v-if="state.item.wait" class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                        <i v-else class="bi bi-box-arrow-in-right me-1"></i>
                                         {{ state.item.wait ? '登录中...' : '登录' }}
                                     </button>
                                 </div>
 
                                 <div v-if="authAgreementConfig.enabled" class="text-center mb-3">
-                                    <p class="text-muted" style="font-size: 0.85rem;">
+                                    <p class="text-muted auth-agreement-text">
                                         登录即代表您同意
-                                        <a href="javascript:void(0)" @click="method.showAgreement('user')" class="text-primary text-decoration-underline mx-1">《用户协议》</a>
+                                        <a href="javascript:void(0)" @click="method.showAgreement('user')" class="auth-agreement-link">《用户协议》</a>
                                         和
-                                        <a href="javascript:void(0)" @click="method.showAgreement('privacy')" class="text-primary text-decoration-underline mx-1">《隐私协议》</a>
+                                        <a href="javascript:void(0)" @click="method.showAgreement('privacy')" class="auth-agreement-link">《隐私协议》</a>
                                     </p>
                                 </div>
 
-                                <div class="row mt-3">
+                                <div class="row mt-3 auth-switch-row">
                                     <div class="col">
-                                        <button type="button" 
-                                                class="btn btn-outline-secondary w-100"
+                                        <button type="button"
+                                                class="btn auth-switch-btn w-100"
                                                 @click="method.switchType('reset')">
-                                            忘记密码
+                                            <i class="bi bi-key me-1"></i>忘记密码
                                         </button>
                                     </div>
                                     <div class="col">
-                                        <button type="button" 
-                                                class="btn btn-outline-secondary w-100"
+                                        <button type="button"
+                                                class="btn auth-switch-btn w-100"
                                                 v-if="parseInt(store.config.getAllowRegister?.value) === 1"
                                                 @click="method.switchType('register')">
-                                            注册帐号
+                                            <i class="bi bi-person-plus me-1"></i>注册帐号
                                         </button>
                                     </div>
                                 </div>
@@ -249,27 +255,28 @@
                                 </div>
                                 
                                 <div v-if="authAgreementConfig.enabled" class="text-center mb-3">
-                                    <p class="text-muted" style="font-size: 0.85rem;">
+                                    <p class="text-muted auth-agreement-text">
                                         注册即代表您同意
-                                        <a href="javascript:void(0)" @click="method.showAgreement('user')" class="text-primary text-decoration-underline mx-1">《用户协议》</a>
+                                        <a href="javascript:void(0)" @click="method.showAgreement('user')" class="auth-agreement-link">《用户协议》</a>
                                         和
-                                        <a href="javascript:void(0)" @click="method.showAgreement('privacy')" class="text-primary text-decoration-underline mx-1">《隐私协议》</a>
+                                        <a href="javascript:void(0)" @click="method.showAgreement('privacy')" class="auth-agreement-link">《隐私协议》</a>
                                     </p>
                                 </div>
 
-                                <div class="row mt-3">
+                                <div class="row mt-3 auth-switch-row">
                                     <div class="col">
-                                        <button type="button" 
-                                                class="btn btn-outline-secondary w-100"
+                                        <button type="button"
+                                                class="btn auth-switch-btn w-100"
                                                 @click="method.switchType('login')">
-                                            已有账号？登录
+                                            <i class="bi bi-box-arrow-in-right me-1"></i>已有账号？登录
                                         </button>
                                     </div>
                                     <div class="col">
-                                        <button type="submit" 
-                                                class="btn btn-secondary w-100"
+                                        <button type="submit"
+                                                class="btn auth-submit-btn w-100"
                                                 :disabled="state.item.wait || !isRegisterFormValid">
                                             <span v-if="state.item.wait" class="spinner-border spinner-border-sm me-2"></span>
+                                            <i v-else class="bi bi-person-plus me-1"></i>
                                             {{ state.item.wait ? '注册中...' : '注册' }}
                                         </button>
                                     </div>
@@ -391,27 +398,28 @@
                                 </div>
                                 
                                 <div v-if="authAgreementConfig.enabled" class="text-center mb-3">
-                                    <p class="text-muted" style="font-size: 0.85rem;">
+                                    <p class="text-muted auth-agreement-text">
                                         重置密码即代表您同意
-                                        <a href="javascript:void(0)" @click="method.showAgreement('user')" class="text-primary text-decoration-underline mx-1">《用户协议》</a>
+                                        <a href="javascript:void(0)" @click="method.showAgreement('user')" class="auth-agreement-link">《用户协议》</a>
                                         和
-                                        <a href="javascript:void(0)" @click="method.showAgreement('privacy')" class="text-primary text-decoration-underline mx-1">《隐私协议》</a>
+                                        <a href="javascript:void(0)" @click="method.showAgreement('privacy')" class="auth-agreement-link">《隐私协议》</a>
                                     </p>
                                 </div>
 
-                                <div class="row">
+                                <div class="row auth-switch-row">
                                     <div class="col">
-                                        <button type="button" 
-                                                class="btn btn-outline-secondary w-100"
+                                        <button type="button"
+                                                class="btn auth-switch-btn w-100"
                                                 @click="method.switchType('login')">
-                                            记起来了？登录
+                                            <i class="bi bi-box-arrow-in-right me-1"></i>记起来了？登录
                                         </button>
                                     </div>
                                     <div class="col">
-                                        <button type="submit" 
-                                                class="btn btn-secondary w-100"
+                                        <button type="submit"
+                                                class="btn auth-submit-btn w-100"
                                                 :disabled="state.item.wait || !isResetFormValid">
                                             <span v-if="state.item.wait" class="spinner-border spinner-border-sm me-2"></span>
+                                            <i v-else class="bi bi-shield-lock me-1"></i>
                                             {{ state.item.wait ? '重置中...' : '重置密码' }}
                                         </button>
                                     </div>
@@ -444,22 +452,23 @@
             aria-modal="true"
             id="agreementModal"
         >
-            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 600px; margin: 1.75rem auto;">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="agreementModalLabel">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable auth-modal-dialog" style="max-width: 600px; margin: 1.75rem auto;">
+                <div class="modal-content auth-modal-content">
+                    <div class="modal-header auth-modal-header">
+                        <h5 class="modal-title d-flex align-items-center" id="agreementModalLabel">
+                            <i class="bi me-2" :class="state.agreement.type === 'user' ? 'bi-file-earmark-text' : 'bi-shield-check'"></i>
                             {{ state.agreement.type === 'user' ? '《用户协议》' : '《隐私协议》' }}
                         </h5>
                         <button type="button" class="btn-close" @click="method.hideAgreement()" aria-label="Close"></button>
                     </div>
-                    
+
                     <div class="modal-body">
                         <div class="agreement-content whitespace-pre-wrap">{{ agreementContent }}</div>
                     </div>
-                    
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" @click="method.hideAgreement()">
-                            我已知晓
+
+                    <div class="modal-footer auth-modal-footer">
+                        <button type="button" class="btn auth-submit-btn" @click="method.hideAgreement()">
+                            <i class="bi bi-check-lg me-1"></i>我已知晓
                         </button>
                     </div>
                 </div>
@@ -645,6 +654,20 @@ const getModalTitle = computed(() => {
             return '忘记密码'
         default:
             return '登录账号'
+    }
+})
+
+// 获取模态框图标
+const getModalIcon = computed(() => {
+    switch (state.item.type) {
+        case 'login':
+            return 'bi-box-arrow-in-right'
+        case 'register':
+            return 'bi-person-plus-fill'
+        case 'reset':
+            return 'bi-key-fill'
+        default:
+            return 'bi-box-arrow-in-right'
     }
 })
 
@@ -1570,7 +1593,9 @@ defineExpose({
 </script>
 
 <style scoped>
-/* 过渡动画 */
+/* ==========================================
+ * 过渡动画
+ * ========================================== */
 .modal-fade-enter-active,
 .modal-fade-leave-active {
     transition: all 0.3s ease;
@@ -1579,7 +1604,7 @@ defineExpose({
 .modal-fade-enter-from,
 .modal-fade-leave-to {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.95) translateY(-10px);
 }
 
 .backdrop-fade-enter-active,
@@ -1592,10 +1617,9 @@ defineExpose({
     opacity: 0;
 }
 
-/* 表单切换过渡动画 */
 .form-switch-enter-active,
 .form-switch-leave-active {
-    transition: all 0.4s ease;
+    transition: all 0.35s ease;
 }
 
 .form-switch-enter-from {
@@ -1608,21 +1632,267 @@ defineExpose({
     transform: translateX(-20px);
 }
 
-/* 协议链接样式 */
-.modal-body .text-muted a {
+/* ==========================================
+ * 模态框容器
+ * ========================================== */
+:deep(.auth-modal-content) {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--wx-radius-lg);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15), 0 8px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+:deep(.auth-modal-header) {
+    background: var(--bs-tertiary-bg);
+    border-bottom: 1px solid var(--bs-border-color);
+    padding: 1.125rem 1.5rem;
+}
+
+:deep(.auth-modal-header .modal-title) {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--bs-body-color);
+}
+
+:deep(.auth-modal-header .modal-title i) {
+    color: var(--bs-primary);
+    font-size: 1.2rem;
+}
+
+:deep(.auth-modal-footer) {
+    border-top: 1px solid var(--bs-border-color);
+    padding: 0.875rem 1.5rem;
+    background: var(--bs-tertiary-bg);
+}
+
+:deep(.modal-body) {
+    padding: 1.5rem;
+}
+
+/* ==========================================
+ * 表单元素
+ * ========================================== */
+.auth-form-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bs-body-color);
+    margin-bottom: 0.375rem;
+}
+
+.auth-input-group {
+    border-radius: var(--wx-radius-sm);
+    overflow: hidden;
+}
+
+:deep(.auth-input-icon) {
+    background: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color);
+    border-right: none;
+    color: var(--bs-secondary-color);
+    padding: 0 0.875rem;
+}
+
+:deep(.auth-input-group .form-control) {
+    border-left: none;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.9rem;
+}
+
+:deep(.auth-input-group .form-control:focus) {
+    box-shadow: none;
+    border-color: var(--bs-primary);
+}
+
+:deep(.auth-input-group .form-control:focus + .auth-password-toggle),
+:deep(.auth-input-group .form-control:focus ~ .auth-password-toggle) {
+    border-color: var(--bs-primary);
+}
+
+:deep(.auth-input-icon) {
+    transition: color 0.2s;
+}
+
+:deep(.auth-input-group:focus-within .auth-input-icon) {
+    color: var(--bs-primary);
+}
+
+.auth-password-toggle {
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-left: none;
+    color: var(--bs-secondary-color);
+    padding: 0 0.875rem;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.auth-password-toggle:hover {
+    color: var(--bs-primary);
+    background-color: var(--bs-tertiary-bg);
+}
+
+/* ==========================================
+ * 主提交按钮
+ * ========================================== */
+.auth-submit-btn {
+    background: linear-gradient(135deg, var(--bs-primary), color-mix(in srgb, var(--bs-primary) 75%, #6c5ce7));
+    color: #fff;
+    border: none;
+    padding: 0.75rem 1rem;
+    border-radius: var(--wx-radius-sm);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.auth-submit-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(var(--bs-primary-rgb), 0.35);
+    filter: brightness(1.05);
+}
+
+.auth-submit-btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.auth-submit-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* ==========================================
+ * 切换按钮
+ * ========================================== */
+.auth-switch-btn {
+    background: transparent;
+    border: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+    padding: 0.625rem 0.5rem;
+    border-radius: var(--wx-radius-sm);
+    font-size: 0.85rem;
+    font-weight: 500;
     transition: all 0.2s ease;
 }
 
-.modal-body .text-muted a:hover {
-    color: var(--bs-secondary) !important;
-    text-decoration: underline !important;
+.auth-switch-btn:hover {
+    border-color: var(--bs-primary);
+    color: var(--bs-primary);
+    background-color: rgba(var(--bs-primary-rgb), 0.05);
+}
+
+/* ==========================================
+ * 协议链接
+ * ========================================== */
+.auth-agreement-text {
+    font-size: 0.8rem !important;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.auth-agreement-link {
+    color: var(--bs-primary);
+    text-decoration: underline;
+    transition: opacity 0.2s;
+    margin: 0 0.25rem;
+}
+
+.auth-agreement-link:hover {
     opacity: 0.8;
 }
 
-/* 协议内容样式 */
+/* ==========================================
+ * 密码强度
+ * ========================================== */
+:deep(.alert-info) {
+    background: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--wx-radius-sm);
+    color: var(--bs-body-color);
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+}
+
+:deep(.progress) {
+    background: var(--bs-border-color);
+    border-radius: 4px;
+}
+
+/* ==========================================
+ * 协议内容
+ * ========================================== */
 .agreement-content {
     white-space: pre-wrap;
     word-break: break-all;
     line-height: 1.8;
+    font-size: 0.9rem;
+    color: var(--bs-body-color);
+    padding: 0.5rem;
+    background: var(--bs-tertiary-bg);
+    border-radius: var(--wx-radius-sm);
+    border: 1px solid var(--bs-border-color);
+}
+
+/* ==========================================
+ * 表单文本
+ * ========================================== */
+:deep(.form-text) {
+    font-size: 0.78rem;
+}
+
+:deep(.valid-feedback),
+:deep(.invalid-feedback) {
+    font-size: 0.8rem;
+}
+
+/* ==========================================
+ * 验证码按钮
+ * ========================================== */
+:deep(.btn-outline-secondary) {
+    font-size: 0.85rem;
+    border-color: var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+
+:deep(.btn-outline-secondary:hover) {
+    background-color: var(--bs-tertiary-bg);
+    border-color: var(--bs-primary);
+    color: var(--bs-primary);
+}
+
+/* ==========================================
+ * 抖动动画
+ * ========================================== */
+:deep(.shake-horizontal) {
+    animation: shake-horizontal 0.8s ease;
+}
+
+@keyframes shake-horizontal {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-6px); }
+    20%, 40%, 60%, 80% { transform: translateX(6px); }
+}
+
+/* ==========================================
+ * 响应式
+ * ========================================== */
+@media (max-width: 576px) {
+    :deep(.auth-modal-content) {
+        border-radius: var(--wx-radius-md);
+    }
+
+    :deep(.modal-body) {
+        padding: 1.25rem 1rem;
+    }
+
+    :deep(.auth-modal-header) {
+        padding: 1rem 1.125rem;
+    }
+
+    .auth-switch-btn {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.25rem;
+    }
 }
 </style>

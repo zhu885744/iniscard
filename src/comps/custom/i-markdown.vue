@@ -133,9 +133,10 @@ onMounted(() => {
 /* 代码块容器样式 */
 .code-block-container {
   margin-bottom: 1.2rem;
-  border-radius: 0.5rem;
+  border-radius: var(--wx-radius-md);
   border: 1px solid var(--bs-border-color);
   overflow: hidden;
+  box-shadow: var(--wx-shadow-sm);
 }
 
 /* 代码块头部样式 */
@@ -144,7 +145,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 0.5rem 1rem;
-  background-color: rgba(0, 0, 0, 0.1);
+  background-color: var(--bs-tertiary-bg);
   border-bottom: 1px solid var(--bs-border-color);
 }
 
@@ -152,8 +153,7 @@ onMounted(() => {
 .code-language {
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--bs-body-color);
-  opacity: 0.8;
+  color: var(--bs-secondary-color);
 }
 
 /* 复制按钮样式 */
@@ -164,16 +164,17 @@ onMounted(() => {
   padding: 0.25rem 0.75rem;
   background-color: transparent;
   border: 1px solid var(--bs-border-color);
-  border-radius: 0.25rem;
+  border-radius: var(--wx-radius-sm);
   font-size: 0.75rem;
-  color: var(--bs-body-color);
+  color: var(--bs-secondary-color);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: var(--wx-transition);
 }
 
 .copy-button:hover {
   background-color: var(--bs-tertiary-bg);
   border-color: var(--bs-primary);
+  color: var(--bs-primary);
 }
 
 .copy-button:active {
@@ -200,14 +201,14 @@ pre {
 code:not(pre code) {
   background-color: var(--bs-tertiary-bg);
   padding: 0.15rem 0.3rem;
-  border-radius: 0.25rem;
+  border-radius: var(--wx-radius-sm);
   font-size: 0.95em;
   color: var(--bs-body-color);
 }
 
 /* 适配深色模式下行内代码 */
-.dark code:not(pre code) {
-  background-color: #334155;
-  color: #f8fafc;
+[data-bs-theme="dark"] code:not(pre code) {
+  background-color: rgba(var(--bs-primary-rgb), 0.12);
+  color: var(--bs-body-color);
 }
 </style>

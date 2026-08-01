@@ -1,9 +1,9 @@
 <template>
-  <div v-if="showPicker" class="emoji-picker-panel border bg-body shadow-sm" :class="{ 'bg-dark border-secondary': isDarkMode }">
+  <div v-if="showPicker" class="emoji-picker-panel" :class="{ 'bg-dark border-secondary': isDarkMode }">
     <!-- 表情分类导航 -->
     <ul class="nav nav-pills px-2 pt-2 pb-1" role="tablist">
       <li class="nav-item" v-for="(emojis, category) in owoEmojis" :key="category">
-        <button 
+        <button
           class="nav-link rounded-3 px-3 py-1 mb-1"
           :class="activeCategory === category ? 'active bg-primary text-white' : 'text-secondary'"
           @click="activeCategory = category"
@@ -15,12 +15,12 @@
       </li>
     </ul>
     <!-- 表情网格 -->
-    <div class="emoji-grid px-2 pb-2">
-      <button 
-        v-for="(emoji, index) in owoEmojis[activeCategory].container" 
+    <div class="emoji-grid wx-scrollable px-2 pb-2">
+      <button
+        v-for="(emoji, index) in owoEmojis[activeCategory].container"
         :key="index"
         @click="selectEmoji(emoji.icon)"
-        class="emoji-btn rounded-2"
+        class="emoji-btn"
         :title="emoji.text"
         type="button"
       >
@@ -87,7 +87,11 @@ onUnmounted(() => {
 
 <style scoped>
 .emoji-picker-panel {
-  animation: emojiFadeIn 0.2s ease;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-md);
+  box-shadow: var(--wx-shadow-md);
+  animation: emojiFadeIn var(--wx-transition);
   max-height: 200px;
   overflow: hidden;
   display: flex;
@@ -110,27 +114,8 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 6px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(128, 128, 128, 0.3) transparent;
   padding: 6px;
   max-height: 150px;
-}
-
-.emoji-grid::-webkit-scrollbar {
-  width: 6px;
-}
-
-.emoji-grid::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.emoji-grid::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 128, 0.3);
-  border-radius: 3px;
-}
-
-.emoji-grid::-webkit-scrollbar-thumb:hover {
-  background: rgba(128, 128, 128, 0.5);
 }
 
 .emoji-btn {
@@ -143,19 +128,19 @@ onUnmounted(() => {
   font-size: 14px;
   font-family: 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
   border: none;
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--bs-tertiary-bg);
   cursor: pointer;
-  transition: all 0.15s ease;
-  border-radius: 8px;
+  transition: var(--wx-transition);
+  border-radius: var(--wx-radius-sm);
   line-height: 1.2;
   color: inherit;
   flex-shrink: 0;
 }
 
 .emoji-btn:hover {
-  background: rgba(var(--bs-primary-rgb), 0.2);
-  transform: scale(1.05);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: rgba(var(--bs-primary-rgb), 0.15);
+  transform: scale(1.08);
+  box-shadow: var(--wx-shadow-sm);
 }
 
 .emoji-btn:active {
@@ -163,9 +148,10 @@ onUnmounted(() => {
 }
 
 :deep(.nav-pills .nav-link) {
-  transition: all 0.2s ease;
+  transition: var(--wx-transition);
   font-size: 0.85rem;
   font-weight: 500;
+  border-radius: var(--wx-radius-sm);
 }
 
 :deep(.nav-pills .nav-link:hover:not(.active)) {
@@ -174,24 +160,16 @@ onUnmounted(() => {
 }
 
 :deep(.nav-pills .nav-link.active) {
-  box-shadow: 0 2px 4px rgba(var(--bs-primary-rgb), 0.3);
+  box-shadow: 0 2px 6px rgba(var(--bs-primary-rgb), 0.3);
 }
 
-/* 深色模式 */
-:deep(.bg-dark .emoji-grid) {
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-}
-
-:deep(.bg-dark .emoji-grid::-webkit-scrollbar-thumb) {
-  background: rgba(255, 255, 255, 0.2);
-}
-
+/* 深色模式（通过 isDarkMode 的 bg-dark 类兜底） */
 :deep(.bg-dark .emoji-btn) {
   background: rgba(255, 255, 255, 0.08);
 }
 
 :deep(.bg-dark .emoji-btn:hover) {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(var(--bs-primary-rgb), 0.25);
 }
 
 :deep(.bg-dark .nav-pills .nav-link:hover:not(.active)) {
@@ -210,7 +188,6 @@ onUnmounted(() => {
     min-height: 28px;
     padding: 3px 6px;
     font-size: 12px;
-    border-radius: 6px;
   }
 }
 </style>

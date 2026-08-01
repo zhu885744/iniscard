@@ -6,7 +6,7 @@
       <span v-else class="wx-comments-count wx-no-comment">暂无评论，来抢沙发吧</span>
       <button
         v-if="isLogin"
-        class="wx-comment-toggle-btn"
+        class="wx-btn-outline wx-comment-toggle-btn"
         @click="toggleInput"
       >
         <i class="bi bi-chat-dots"></i>
@@ -14,7 +14,7 @@
       </button>
       <button
         v-else
-        class="wx-comment-toggle-btn"
+        class="wx-btn-outline wx-comment-toggle-btn"
         @click="handleLogin"
       >
         <i class="bi bi-chat-dots"></i>
@@ -46,7 +46,7 @@
           <i class="bi bi-emoji-smile"></i>
         </button>
         <button
-          class="wx-send-btn"
+          class="wx-btn-gradient wx-send-btn"
           :disabled="!commentInput.trim() || isSubmitting"
           @click="handleSubmit"
         >
@@ -460,141 +460,145 @@ defineExpose({ loadComments })
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--bs-border-color-translucent);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
 .wx-comments-count {
-  font-size: 13px;
-  color: #888;
+  font-size: 0.875rem;
+  color: var(--bs-secondary-color);
 }
 
 .wx-comments-count.wx-no-comment {
-  color: #aaa;
+  color: var(--bs-tertiary-color);
   font-style: italic;
 }
 
+/* 复用全局 .wx-btn-outline，仅做尺寸微调 */
 .wx-comment-toggle-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  font-size: 13px;
-  color: #576b95;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: all 0.15s;
-}
-
-.wx-comment-toggle-btn:hover {
-  color: #07c160;
-  background: var(--bs-tertiary-bg);
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
 }
 
 .wx-comment-toggle-btn i {
-  font-size: 14px;
+  font-size: 0.95rem;
 }
 
 /* 输入区 */
 .wx-comment-input-wrap {
-  margin-bottom: 12px;
+  margin-bottom: 0.75rem;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-md);
+  padding: 0.75rem;
+  transition: var(--wx-transition);
+}
+
+.wx-comment-input-wrap:focus-within {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.12);
 }
 
 .wx-reply-hint {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: #576b95;
-  margin-bottom: 4px;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--bs-primary);
+  margin-bottom: 0.5rem;
   cursor: pointer;
+  padding: 0.25rem 0.625rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-sm);
+  transition: var(--wx-transition);
+}
+
+.wx-reply-hint:hover {
+  border-color: var(--bs-primary);
 }
 
 .wx-reply-hint i {
-  font-size: 14px;
+  font-size: 0.9rem;
   color: var(--bs-secondary-color);
 }
 
 .wx-reply-name {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .wx-comment-input {
   width: 100%;
   border: 1px solid var(--bs-border-color);
   background: var(--bs-body-bg);
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 14px;
+  border-radius: var(--wx-radius-sm);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9rem;
   line-height: 1.5;
   resize: none;
-  min-height: 36px;
-  max-height: 120px;
+  min-height: 2.5rem;
+  max-height: 8rem;
   color: var(--bs-body-color);
+  transition: var(--wx-transition);
+}
+
+.wx-comment-input::placeholder {
+  color: var(--bs-secondary-color);
 }
 
 .wx-comment-input:focus {
   outline: none;
-  border-color: #07c160;
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15);
 }
 
 .wx-input-actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 6px;
+  margin-top: 0.5rem;
 }
 
 .wx-input-btn {
-  background: none;
+  background: transparent;
   border: none;
-  font-size: 18px;
+  font-size: 1.2rem;
   color: var(--bs-secondary-color);
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--wx-radius-sm);
   cursor: pointer;
+  transition: var(--wx-transition);
 }
 
 .wx-input-btn:hover,
 .wx-input-btn.active {
-  color: #07c160;
+  color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.08);
 }
 
+/* 复用全局 .wx-btn-gradient，仅做尺寸微调 */
 .wx-send-btn {
-  background: #07c160;
-  color: #fff;
-  border: none;
-  padding: 4px 16px;
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-
-.wx-send-btn:hover:not(:disabled) {
-  opacity: 0.9;
-}
-
-.wx-send-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  padding: 0.375rem 1.25rem;
+  font-size: 0.85rem;
 }
 
 .wx-send-btn.small {
-  padding: 3px 12px;
-  font-size: 12px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
 }
 
 /* OwO 表情面板 */
 .wx-emoji-panel {
-  margin-top: 8px;
+  margin-top: 0.5rem;
   background: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
-  border-radius: 8px;
+  border-radius: var(--wx-radius-md);
   overflow: hidden;
+  box-shadow: var(--wx-shadow-sm);
 }
 
 .wx-emoji-tabs {
@@ -605,14 +609,14 @@ defineExpose({ loadComments })
 
 .wx-emoji-tab {
   flex: 1;
-  background: none;
+  background: transparent;
   border: none;
-  padding: 6px 8px;
-  font-size: 12px;
+  padding: 0.5rem 0.5rem;
+  font-size: 0.8rem;
   color: var(--bs-secondary-color);
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: all 0.15s;
+  transition: var(--wx-transition);
 }
 
 .wx-emoji-tab:hover {
@@ -620,41 +624,42 @@ defineExpose({ loadComments })
 }
 
 .wx-emoji-tab.active {
-  color: #07c160;
-  border-bottom-color: #07c160;
-  font-weight: 500;
+  color: var(--bs-primary);
+  border-bottom-color: var(--bs-primary);
+  font-weight: 600;
 }
 
 .wx-emoji-grid {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  gap: 2px;
-  padding: 8px;
-  max-height: 180px;
+  gap: 0.125rem;
+  padding: 0.5rem;
+  max-height: 12rem;
   overflow-y: auto;
 }
 
 .wx-emoji-item {
-  background: none;
+  background: transparent;
   border: none;
-  padding: 4px 2px;
-  font-size: 16px;
+  padding: 0.25rem 0.125rem;
+  font-size: 1.15rem;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--wx-radius-sm);
   line-height: 1;
-  transition: background 0.1s;
+  transition: var(--wx-transition);
 }
 
 .wx-emoji-item:hover {
   background: var(--bs-tertiary-bg);
+  transform: scale(1.12);
 }
 
 /* 登录提示 */
 .wx-login-prompt {
   text-align: center;
-  font-size: 13px;
-  color: #576b95;
-  padding: 12px 0;
+  font-size: 0.875rem;
+  color: var(--bs-primary);
+  padding: 0.75rem 0;
   cursor: pointer;
 }
 
@@ -666,37 +671,47 @@ defineExpose({ loadComments })
 .wx-comment-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.5rem;
 }
 
 .wx-comments-header {
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--bs-border-color, #e5e5e5);
-  margin-bottom: 4px;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  margin-bottom: 0.25rem;
 }
 
 .wx-comments-title {
-  font-size: 13px;
-  color: #888;
+  font-size: 0.875rem;
+  color: var(--bs-secondary-color);
 }
 
+/* 评论项卡片化 */
 .wx-comment-item {
-  padding: 8px 0;
-  font-size: 14px;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.9rem;
   line-height: 1.6;
+  border-radius: var(--wx-radius-md);
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  transition: var(--wx-transition);
+}
+
+.wx-comment-item:hover {
+  background: var(--bs-tertiary-bg);
+  border-color: rgba(var(--bs-primary-rgb), 0.25);
 }
 
 .wx-comment-content {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.375rem;
   color: var(--bs-body-color);
   word-break: break-word;
 }
 
 .wx-comment-author {
-  color: #576b95;
-  font-weight: 500;
+  color: var(--bs-primary);
+  font-weight: 600;
 }
 
 .wx-comment-text {
@@ -705,23 +720,29 @@ defineExpose({ loadComments })
 
 /* 回复列表 */
 .wx-replies {
-  margin-top: 6px;
-  padding: 6px 8px;
-  background: var(--bs-tertiary-bg, #f5f5f5);
-  border-radius: 4px;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  background: var(--bs-tertiary-bg);
+  border-radius: var(--wx-radius-sm);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.375rem;
 }
 
 .wx-reply-item {
-  padding: 2px 0;
+  padding: 0.25rem 0;
+  border-radius: var(--wx-radius-sm);
+  transition: var(--wx-transition);
+}
+
+.wx-reply-item:hover {
+  transform: translateX(2px);
 }
 
 .wx-reply-content {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.375rem;
   color: var(--bs-body-color);
   word-break: break-word;
 }
@@ -729,118 +750,101 @@ defineExpose({ loadComments })
 .wx-reply-footer {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 2px;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
 }
 
 /* 底部操作栏 */
 .wx-comment-footer {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 4px;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
 }
 
 .wx-like-action,
 .wx-reply-action {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  background: none;
+  gap: 0.25rem;
+  background: transparent;
   border: none;
-  font-size: 12px;
+  font-size: 0.8rem;
   color: var(--bs-secondary-color);
   cursor: pointer;
-  padding: 2px 4px;
-  border-radius: 4px;
-  transition: color 0.15s;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--wx-radius-sm);
+  transition: var(--wx-transition);
 }
 
 .wx-like-action:hover,
 .wx-reply-action:hover {
-  color: #576b95;
+  color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.06);
 }
 
 .wx-like-action.active {
-  color: #fa5151;
+  color: var(--bs-danger);
 }
 
 .wx-like-action i {
-  font-size: 12px;
+  font-size: 0.85rem;
 }
 
 .wx-dot {
-  color: var(--bs-secondary-color);
-  font-size: 12px;
+  color: var(--bs-tertiary-color);
+  font-size: 0.8rem;
 }
 
 /* 加载更多 */
 .wx-load-more {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 0;
-  font-size: 13px;
-  color: #576b95;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--bs-primary);
   cursor: pointer;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-md);
+  transition: var(--wx-transition);
 }
 
 .wx-load-more:hover {
-  text-decoration: underline;
+  border-color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.05);
+  transform: translateY(-1px);
+  box-shadow: var(--wx-shadow-sm);
 }
 
 .wx-comment-more-count {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--bs-secondary-color);
+  padding: 0.125rem 0.5rem;
+  background: var(--bs-tertiary-bg);
+  border-radius: var(--wx-radius-sm);
 }
 
 /* 移动端 */
 @media (max-width: 768px) {
   .wx-comment-input {
-    font-size: 13px;
+    font-size: 0.85rem;
   }
 
   .wx-comment-item {
-    font-size: 13px;
+    font-size: 0.85rem;
   }
 
   .wx-comment-footer {
-    gap: 4px;
+    gap: 0.25rem;
   }
 
   .wx-emoji-grid {
     grid-template-columns: repeat(6, 1fr);
   }
-}
-
-/* 字体放大 +1px */
-.wx-input-btn { font-size: 19px; }
-
-.wx-emoji-item { font-size: 17px; }
-
-.wx-comment-toggle-btn i,
-.wx-reply-hint i,
-.wx-comment-input,
-.wx-comment-item { font-size: 15px; }
-
-.wx-comments-count,
-.wx-comment-toggle-btn,
-.wx-send-btn,
-.wx-login-prompt,
-.wx-comments-title,
-.wx-load-more { font-size: 14px; }
-
-.wx-reply-hint,
-.wx-send-btn.small,
-.wx-emoji-tab,
-.wx-like-action,
-.wx-reply-action,
-.wx-like-action i,
-.wx-dot,
-.wx-comment-more-count { font-size: 13px; }
-
-@media (max-width: 768px) {
-  .wx-comment-input,
-  .wx-comment-item { font-size: 14px; }
 }
 </style>

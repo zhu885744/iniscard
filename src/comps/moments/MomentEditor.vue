@@ -1,6 +1,6 @@
 <template>
   <!-- 发布模式：内联卡片（保持原样） -->
-  <div v-if="!isEditing" class="moment-editor card shadow-sm">
+  <div v-if="!isEditing" class="moment-editor wx-card">
     <div class="card-body p-3">
       <!-- 标题 -->
       <div class="d-flex align-items-center mb-3">
@@ -30,7 +30,7 @@
         <div class="d-flex align-items-center gap-2 mb-2">
           <button
             type="button"
-            class="btn btn-outline-primary btn-sm"
+            class="wx-btn-outline"
             @click="handleUploadImage"
             :disabled="uploadingImage || imageList.length >= MAX_IMAGES"
           >
@@ -60,30 +60,11 @@
             </button>
           </div>
         </div>
-
-        <!-- 图片URL输入 -->
-        <div v-if="showImageUrlInput" class="mt-2">
-          <div class="input-group input-group-sm">
-            <input
-              v-model="newImageUrl"
-              type="text"
-              class="form-control"
-              placeholder="输入图片URL..."
-              @keyup.enter="addImageUrl"
-            />
-            <button class="btn btn-outline-primary" @click="addImageUrl" :disabled="!newImageUrl.trim() || imageList.length >= MAX_IMAGES">
-              添加
-            </button>
-            <button class="btn btn-outline-secondary" @click="showImageUrlInput = false">
-              取消
-            </button>
-          </div>
-        </div>
       </div>
 
       <!-- 位置信息 -->
       <div class="mb-3">
-        <div class="input-group input-group-sm">
+        <div class="input-group">
           <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
           <v-region-selects
             v-model="regionValues"
@@ -100,7 +81,7 @@
       <div class="d-flex gap-2 justify-content-end">
         <button
           type="button"
-          class="btn btn-outline-secondary"
+          class="wx-btn-outline"
           @click="handleSaveDraft"
           :disabled="isSubmitting || !formData.content.trim()"
         >
@@ -109,7 +90,7 @@
         </button>
         <button
           type="button"
-          class="btn btn-primary"
+          class="wx-btn-gradient"
           @click="handlePublish"
           :disabled="isSubmitting || !formData.content.trim()"
         >
@@ -152,7 +133,7 @@
               <div class="d-flex align-items-center gap-2 mb-2">
                 <button
                   type="button"
-                  class="btn btn-outline-primary btn-sm"
+                  class="wx-btn-outline"
                   @click="handleUploadImage"
                   :disabled="uploadingImage || imageList.length >= MAX_IMAGES"
                 >
@@ -181,29 +162,11 @@
                   </button>
                 </div>
               </div>
-
-              <div v-if="showImageUrlInput" class="mt-2">
-                <div class="input-group input-group-sm">
-                  <input
-                    v-model="newImageUrl"
-                    type="text"
-                    class="form-control"
-                    placeholder="输入图片URL..."
-                    @keyup.enter="addImageUrl"
-                  />
-                  <button class="btn btn-outline-primary" @click="addImageUrl" :disabled="!newImageUrl.trim() || imageList.length >= MAX_IMAGES">
-                    添加
-                  </button>
-                  <button class="btn btn-outline-secondary" @click="showImageUrlInput = false">
-                    取消
-                  </button>
-                </div>
-              </div>
             </div>
 
             <!-- 位置信息 -->
             <div class="mb-3">
-              <div class="input-group input-group-sm">
+              <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
                 <v-region-selects
                   v-model="regionValues"
@@ -220,7 +183,7 @@
           <div class="modal-footer">
             <button
               type="button"
-              class="btn btn-outline-secondary"
+              class="wx-btn-outline"
               @click="handleSaveDraft"
               :disabled="isSubmitting || !formData.content.trim()"
             >
@@ -229,7 +192,7 @@
             </button>
             <button
               type="button"
-              class="btn btn-primary"
+              class="wx-btn-gradient"
               @click="handlePublish"
               :disabled="isSubmitting || !formData.content.trim()"
             >
@@ -497,36 +460,46 @@ defineExpose({ resetForm })
 .image-preview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  gap: 8px;
-  margin-top: 8px;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
 }
 
 .image-preview-item {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: var(--wx-radius-sm);
   overflow: hidden;
-  background-color: var(--bs-secondary-bg);
+  background-color: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  transition: var(--wx-transition);
+}
+
+.image-preview-item:hover {
+  border-color: var(--bs-primary);
+  box-shadow: var(--wx-shadow-sm);
+  transform: translateY(-2px);
 }
 
 .image-preview-item img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .image-remove-btn {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 24px;
-  height: 24px;
+  top: 0.375rem;
+  right: 0.375rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
-  border-radius: 50%;
+  border-radius: var(--wx-radius-xl);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 0.85rem;
+  box-shadow: var(--wx-shadow-sm);
 }
 
 /* 加载动画 */
@@ -539,22 +512,39 @@ defineExpose({ resetForm })
   to { transform: rotate(360deg); }
 }
 
-/* 输入框焦点 */
+/* 编辑器内表单控件聚焦（统一为 wx 主色聚焦环） */
 :deep(textarea:focus),
 :deep(input:focus) {
   border-color: var(--bs-primary) !important;
-  box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25) !important;
+  box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.12) !important;
   outline: none !important;
 }
 
-/* 按钮效果 */
-:deep(.btn) {
-  transition: all 0.2s ease;
+/* 输入组前缀图标统一配色 */
+:deep(.input-group-text) {
+  border-color: var(--bs-border-color);
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
 }
 
-:deep(.btn-primary:hover:not(:disabled)) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(var(--bs-primary-rgb), 0.3);
+/* 模态框圆角与阴影统一 */
+:deep(.modal-content) {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-lg);
+  box-shadow: var(--wx-shadow-lg);
+}
+
+:deep(.modal-header) {
+  border-bottom-color: var(--bs-border-color);
+}
+
+:deep(.modal-footer) {
+  border-top-color: var(--bs-border-color);
+}
+
+/* 按钮过渡 */
+:deep(.btn) {
+  transition: var(--wx-transition);
 }
 
 /* 移动端适配 */
@@ -595,7 +585,7 @@ defineExpose({ resetForm })
 :deep(.dd-default-trigger.dd-opened) {
   border-color: var(--bs-primary);
   color: var(--bs-body-color);
-  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+  box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.12);
 }
 </style>
 
@@ -625,6 +615,6 @@ defineExpose({ resetForm })
 
 [data-bs-theme=dark] .rg-select__list li.selected {
   background-color: var(--bs-primary);
-  color: #fff;
+  color: var(--bs-white);
 }
 </style>

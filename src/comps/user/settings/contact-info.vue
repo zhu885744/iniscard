@@ -3,7 +3,7 @@
   <div class="contact-info-settings">
     <div v-if="loading" class="space-y-4">
       <!-- 个人网站设置骨架 -->
-      <div class="card">
+      <div class="card wx-card">
         <div class="card-body">
           <div class="skeleton-loader" style="height: 20px; width: 60%; margin-bottom: 1.5rem;"></div>
           <div class="space-y-4">
@@ -23,7 +23,7 @@
       <div class="row">
         <!-- 邮箱设置骨架 -->
         <div class="col-md-6 mb-4">
-          <div class="card">
+          <div class="card wx-card">
             <div class="card-body">
               <div class="skeleton-loader" style="height: 20px; width: 60%; margin-bottom: 1.5rem;"></div>
               <div class="space-y-4">
@@ -43,7 +43,7 @@
 
         <!-- 手机号设置骨架 -->
         <div class="col-md-6">
-          <div class="card">
+          <div class="card wx-card">
             <div class="card-body">
               <div class="skeleton-loader" style="height: 20px; width: 60%; margin-bottom: 1.5rem;"></div>
               <div class="space-y-4">
@@ -63,7 +63,7 @@
       </div>
 
       <!-- 安全提示骨架 -->
-      <div class="card">
+      <div class="card wx-card">
         <div class="card-body">
           <div class="skeleton-loader" style="height: 20px; width: 60%; margin-bottom: 1.5rem;"></div>
           <div class="space-y-3">
@@ -78,7 +78,7 @@
 
     <div v-else class="space-y-4">
       <!-- 个人网站设置 -->
-      <div class="card mb-4">
+      <div class="card wx-card mb-4">
         <div class="card-body">
           <h6 class="card-title mb-3">个人网站设置</h6>
           <form @submit.prevent="updateWebsite">
@@ -111,7 +111,7 @@
             <!-- 提交按钮 -->
             <button 
                 type="submit" 
-                class="btn btn-secondary"
+                class="btn wx-btn-gradient"
                 :disabled="websiteLoading"
               >
                 <i class="bi bi-save me-2"></i>
@@ -124,7 +124,7 @@
       <div class="row">
         <!-- 邮箱设置 -->
         <div class="col-md-6 mb-4">
-          <div class="card">
+          <div class="card wx-card">
             <div class="card-body">
               <h6 class="card-title mb-3">邮箱设置</h6>
               <form @submit.prevent="updateEmail">
@@ -156,7 +156,7 @@
                     >
                     <button 
                       type="button" 
-                      class="btn btn-outline-secondary"
+                      class="btn wx-btn-outline"
                       @click="sendEmailCode"
                       :disabled="emailSending || emailLoading || emailCountdown > 0"
                     >
@@ -168,7 +168,7 @@
                 <!-- 提交按钮 -->
                 <button 
                   type="submit" 
-                  class="btn btn-secondary"
+                  class="btn wx-btn-gradient"
                   :disabled="emailLoading"
                 >
                   <i class="bi bi-save me-2"></i>
@@ -181,7 +181,7 @@
 
         <!-- 手机号设置 -->
         <div class="col-md-6">
-          <div class="card">
+          <div class="card wx-card">
             <div class="card-body">
               <h6 class="card-title mb-3">手机号设置</h6>
               <form @submit.prevent="updatePhone">
@@ -214,7 +214,7 @@
                     >
                     <button 
                       type="button" 
-                      class="btn btn-outline-secondary"
+                      class="btn wx-btn-outline"
                       @click="sendPhoneCode"
                       :disabled="phoneSending || phoneLoading || phoneCountdown > 0"
                     >
@@ -226,7 +226,7 @@
                 <!-- 提交按钮 -->
                 <button 
                   type="submit" 
-                  class="btn btn-secondary"
+                  class="btn wx-btn-gradient"
                   :disabled="phoneLoading"
                 >
                   <i class="bi bi-save me-2"></i>
@@ -239,23 +239,23 @@
       </div>
 
       <!-- 安全提示 -->
-      <div class="card mt-4">
+      <div class="card wx-card mt-4">
         <div class="card-body">
           <h6 class="card-title mb-3">安全提示</h6>
-          <ul class="list-group list-group-flush">
-            <li class="list-group-item">
+          <ul class="list-unstyled d-flex flex-column gap-2">
+            <li class="wx-list-item">
               <i class="bi bi-shield-check text-secondary me-2"></i>
               邮箱和手机号用于账号找回和安全验证
             </li>
-            <li class="list-group-item">
+            <li class="wx-list-item">
               <i class="bi bi-clock-history text-secondary me-2"></i>
               验证码有效期为5分钟，请及时输入
             </li>
-            <li class="list-group-item">
+            <li class="wx-list-item">
               <i class="bi bi-exclamation-triangle text-secondary me-2"></i>
               请勿将验证码透露给他人
             </li>
-            <li class="list-group-item">
+            <li class="wx-list-item">
               <i class="bi bi-lock text-secondary me-2"></i>
               修改联系方式后，系统会自动同步用户信息
             </li>
@@ -740,29 +740,20 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* 自定义样式 */
-.card {
-  border-radius: 0.5rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-}
-
+/* 表单控件：对齐 wx-form-control 规范 */
 .form-control {
-  border-radius: 0.375rem;
-  transition: all 0.2s ease;
-  padding: 0.625rem 0.75rem;
-  font-size: 0.875rem;
+  border-radius: var(--wx-radius-sm);
+  transition: var(--wx-transition);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border: 1px solid var(--bs-border-color);
 }
 
 .form-control:focus {
-  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
   border-color: var(--bs-primary);
-}
-
-.btn {
-  border-radius: 0.375rem;
-  transition: all 0.2s ease;
-  padding: 0.625rem 1rem;
-  font-size: 0.875rem;
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15);
 }
 
 /* 表单标签 */
@@ -770,10 +761,12 @@ onUnmounted(() => {
   font-size: 0.875rem;
   font-weight: 500;
   margin-bottom: 0.375rem;
+  color: var(--bs-body-color);
 }
 
+/* 输入组：圆角裁切 */
 .input-group {
-  border-radius: 0.375rem;
+  border-radius: var(--wx-radius-sm);
   overflow: hidden;
   display: flex;
   flex-direction: row;
@@ -790,29 +783,12 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-/* 安全提示列表 */
-.list-group-item {
-  border-left: 0;
-  border-right: 0;
-  border-radius: 0 !important;
-  padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-}
-
-.list-group-item:first-child {
-  border-top: 0;
-}
-
-.list-group-item:last-child {
-  border-bottom: 0;
-}
-
 /* 骨架加载器样式 */
 .skeleton-loader {
-  background: linear-gradient(90deg, var(--bs-tertiary-bg) 25%, rgba(255, 255, 255, 0.1) 50%, var(--bs-tertiary-bg) 75%);
+  background: linear-gradient(90deg, var(--bs-tertiary-bg) 25%, var(--bs-border-color) 50%, var(--bs-tertiary-bg) 75%);
   background-size: 200% 100%;
   animation: skeleton-loading 1.5s ease-in-out infinite;
-  border-radius: 0.25rem;
+  border-radius: var(--wx-radius-sm);
 }
 
 @keyframes skeleton-loading {
@@ -824,72 +800,52 @@ onUnmounted(() => {
   }
 }
 
-/* 深色模式适配 */
-.dark .skeleton-loader {
-  background: linear-gradient(90deg, var(--bs-tertiary-bg) 25%, rgba(255, 255, 255, 0.05) 50%, var(--bs-tertiary-bg) 75%);
-  background-size: 200% 100%;
-}
-
 /* 响应式调整 */
 @media (max-width: 768px) {
   .card-body {
     padding: 1rem;
   }
-  
+
   .mb-4 {
     margin-bottom: 1rem !important;
   }
-  
+
   .mb-3 {
     margin-bottom: 1rem !important;
   }
-  
+
   .card-title {
     font-size: 0.9375rem;
     margin-bottom: 0.75rem !important;
   }
-  
+
   .form-control {
     padding: 0.5rem 0.625rem;
     font-size: 0.8125rem;
     width: 100%;
     box-sizing: border-box;
   }
-  
-  .btn {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.8125rem;
-  }
-  
+
   .input-group {
     display: flex;
     flex-direction: row;
     align-items: stretch;
     width: 100%;
   }
-  
+
   .input-group .form-control {
     flex: 1;
     min-width: 0;
   }
-  
+
   .input-group .btn {
     white-space: nowrap;
     min-width: 100px;
   }
-  
+
   .col-md-6 {
     width: 100%;
     margin-bottom: 1rem !important;
-  }
-  
-  .list-group-item {
-    padding: 0.625rem 0.75rem;
-    font-size: 0.8125rem;
-  }
-  
-  .list-group-item i {
-    font-size: 0.9em;
   }
 }
 </style>

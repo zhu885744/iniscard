@@ -5,14 +5,14 @@
       <!-- 标签列表页骨架屏 -->
       <div class="tags-list-page">
         <!-- 标签总数统计骨架 -->
-        <div class="tags-count card shadow-sm mt-2">
+        <div class="tags-count wx-card mt-2">
           <div class="tags-count-header">
-            <div class="skeleton skeleton-tags-count-title mb-3"></div>
+            <div class="wx-skeleton skeleton-tags-count-title mb-3"></div>
           </div>
         </div>
 
         <!-- 标签卡片网格骨架 -->
-        <div class="tags-grid card shadow-sm mt-2">
+        <div class="tags-grid wx-card mt-2">
           <div class="tags-grid-container">
             <div
               v-for="i in 6"
@@ -22,15 +22,15 @@
               <div class="tag-card-inner">
                 <!-- 标签头像骨架 -->
                 <div class="tag-avatar">
-                  <div class="skeleton skeleton-tag-avatar"></div>
+                  <div class="wx-skeleton skeleton-tag-avatar"></div>
                 </div>
 
                 <!-- 标签信息骨架 -->
                 <div class="tag-card-body">
-                  <div class="skeleton skeleton-tag-card-title mb-2"></div>
-                  <div class="skeleton skeleton-tag-card-description mb-3"></div>
+                  <div class="wx-skeleton skeleton-tag-card-title mb-2"></div>
+                  <div class="wx-skeleton skeleton-tag-card-description mb-3"></div>
                   <div class="tag-card-footer">
-                    <div class="skeleton skeleton-tag-article-count"></div>
+                    <div class="wx-skeleton skeleton-tag-article-count"></div>
                   </div>
                 </div>
               </div>
@@ -40,36 +40,42 @@
 
         <!-- 标签分页骨架 -->
         <div class="tag-pagination-container mt-4">
-          <div class="skeleton skeleton-pagination"></div>
+          <div class="wx-skeleton skeleton-pagination"></div>
         </div>
       </div>
     </div>
 
     <!-- 错误状态 -->
-    <div v-else-if="error" class="card shadow-sm mt-2">
-      <p class="mb-0 fw-normal">{{ errorMsg }}</p>
+    <div v-else-if="error" class="wx-card mt-2">
+      <div class="wx-empty-state">
+        <i class="bi bi-exclamation-triangle text-warning"></i>
+        <p>{{ errorMsg }}</p>
+      </div>
     </div>
 
     <!-- 标签页面主体 -->
     <div v-else class="tags-main">
       <!-- 标签列表页结构 -->
       <div v-if="!currentTag" class="tags-list-page">
-        <div class="card mt-2">
+        <div class="wx-card mt-2">
           <div class="card-body">
-            <span class="tags-count-title">
-              标签总数
-              <span class="text-sm text-muted">({{ totalTags }})</span>
-            </span>
+            <div class="wx-page-header mb-0">
+              <h2 class="wx-page-title">
+                <i class="bi bi-tags"></i>
+                标签总数
+              </h2>
+              <span class="wx-tag">{{ totalTags }}</span>
+            </div>
           </div>
         </div>
 
         <!-- 标签卡片网格 -->
-        <div class="tags-grid card shadow-sm mt-2 bg-body">
+        <div class="tags-grid wx-card mt-2">
           <div class="tags-grid-container">
             <div
               v-for="tag in tags"
               :key="tag.id"
-              class="tag-card card bg-body border border-light shadow-sm"
+              class="tag-card wx-card wx-card-hover"
               @click="selectTag(tag.id)"
             >
               <div class="tag-card-inner p-4">
@@ -146,7 +152,7 @@
       <!-- 单个标签页结构 -->
       <div v-else class="single-tag-page">
         <!-- 标签详情 -->
-        <div class="tag-info card shadow-sm mt-2">
+        <div class="tag-info wx-card mt-2">
           <div class="tag-info-inner">
             <!-- 标签头像 -->
             <div class="tag-info-avatar">
@@ -188,10 +194,12 @@
         <!-- 空状态 -->
         <div
           v-if="articles.length === 0"
-          class="card shadow-sm p-4 text-center col-12"
+          class="wx-card col-12"
         >
-          <i class="bi bi-file-earmark-text text-muted fs-3 mb-2"></i>
-          <p class="mb-0 text-muted">该标签下暂无文章</p>
+          <div class="wx-empty-state">
+            <i class="bi bi-file-earmark-text"></i>
+            <p>该标签下暂无文章</p>
+          </div>
         </div>
 
         <!-- 文章卡片 -->
@@ -199,10 +207,10 @@
           v-for="article in articles"
           :key="article.id"
           :class="[
-            'card',
+            'wx-card wx-card-hover',
             displayMode === 'grid'
-              ? 'article-item-card shadow-sm hover-shadow'
-              : (displayMode === 'horizontal' ? 'article-item-horizontal shadow-sm hover-shadow mt-2' : 'article-item-list shadow-sm hover-shadow mt-2'),
+              ? 'article-item-card'
+              : (displayMode === 'horizontal' ? 'article-item-horizontal mt-2' : 'article-item-list mt-2'),
           ]"
           @click="goToArticle(article.id)"
           style="cursor: pointer"
@@ -686,15 +694,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* 骨架屏加载动画样式 */
-.skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: loading 1.5s infinite;
-  border-radius: 4px;
-}
-
-/* 骨架屏各部分尺寸 */
+/* 骨架屏各部分尺寸（动画由全局 wx-skeleton 提供） */
 .skeleton-tags-count-title {
   height: 2rem;
   width: 60%;
@@ -747,19 +747,8 @@ onMounted(async () => {
 }
 
 /* 标签总数统计 */
-.tags-count {
-  background: linear-gradient(135deg, #f8f9fa, #ffffff);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
 .tags-count-header {
   padding: 1.5rem;
-}
-
-/* 标签卡片网格 */
-.tags-grid {
-  background: linear-gradient(135deg, #f8f9fa, #ffffff);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .tags-grid-container {
@@ -825,7 +814,7 @@ onMounted(async () => {
 }
 
 .tag-card:hover .tag-card-title {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
   transform: translateY(-2px);
 }
 
@@ -855,7 +844,7 @@ onMounted(async () => {
 }
 
 .tag-card:hover .tag-card-footer {
-  border-top-color: var(--bs-secondary);
+  border-top-color: var(--bs-primary);
 }
 
 .tag-article-count {
@@ -867,12 +856,7 @@ onMounted(async () => {
   transform: translateY(-1px);
 }
 
-/* 单个标签页结构 */
-.tag-info {
-  background: linear-gradient(135deg, #f8f9fa, #ffffff);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
+/* 单个标签页结构：基于 wx-card */
 .tag-info-inner {
   display: flex;
   align-items: center;
@@ -890,14 +874,15 @@ onMounted(async () => {
   width: 100px;
   height: 100px;
   object-fit: cover;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: all 0.3s ease;
-  border: 3px solid white;
+  box-shadow: var(--wx-shadow-md);
+  transition: var(--wx-transition);
+  border: 3px solid var(--bs-body-bg);
+  border-radius: var(--wx-radius-md);
 }
 
 .tag-info-avatar-img:hover {
   transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--wx-shadow-lg);
 }
 
 /* 标签信息内容 */
@@ -978,22 +963,12 @@ onMounted(async () => {
   gap: 1rem;
 }
 
-/* 文章卡片基础样式 */
+/* 文章卡片基础样式：基于 wx-card wx-card-hover */
 .article-item-card,
 .article-item-list,
 .article-item-horizontal {
-  transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
-  border-radius: 0.75rem;
-}
-
-/* 文章卡片悬停效果 */
-.article-item-card:hover,
-.article-item-list:hover,
-.article-item-horizontal:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 /* 封面容器 */
@@ -1161,19 +1136,19 @@ img {
   overflow: hidden;
   text-overflow: ellipsis;
   font-weight: 700;
-  color: #212529;
-  transition: color 0.3s ease;
+  color: var(--bs-body-color);
+  transition: color var(--wx-transition);
   margin-bottom: 0.75rem !important;
 }
 
 .article-item-card:hover .article-title {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 /* 文章摘要 */
 .article-desc {
   font-size: 0.8rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   line-height: 1.4;
   margin: 0 0 1rem 0;
   display: -webkit-box;
@@ -1195,19 +1170,19 @@ img {
   font-size: clamp(1.15rem, 2vw, 1.4rem);
   line-height: 1.5;
   font-weight: 700;
-  color: #212529;
-  transition: color 0.3s ease;
+  color: var(--bs-body-color);
+  transition: color var(--wx-transition);
   margin-bottom: 0.5rem !important;
 }
 
 .article-item-list:hover .article-title-list {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 /* 列表模式摘要 */
 .article-desc-list {
   font-size: 0.9rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   line-height: 1.6;
   margin: 0 0 0.75rem 0;
   display: -webkit-box;
@@ -1221,7 +1196,7 @@ img {
 /* 元信息 */
 .article-meta {
   font-size: 0.75rem;
-  color: #868e96;
+  color: var(--bs-tertiary-color);
   line-height: 1.3;
   margin-top: auto;
 }
@@ -1239,11 +1214,11 @@ img {
   align-items: center;
   white-space: nowrap;
   padding-left: 0 !important;
-  transition: color 0.3s ease;
+  transition: color var(--wx-transition);
 }
 
 .meta-item:hover {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 .meta-item .bi {
@@ -1251,33 +1226,33 @@ img {
   margin-right: 0.3rem;
   line-height: 1;
   vertical-align: middle;
-  color: #9ca3af;
-  transition: color 0.3s ease;
+  color: var(--bs-tertiary-color);
+  transition: color var(--wx-transition);
 }
 
 .meta-item:hover .bi {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 /* 列表模式元信息 */
 .article-meta-info {
   font-size: 0.85rem;
   color: var(--bs-tertiary-color);
-  transition: color 0.3s ease;
+  transition: color var(--wx-transition);
 }
 
 .article-meta-info .bi {
   font-size: 0.9em;
   color: var(--bs-tertiary-color);
-  transition: color 0.3s ease;
+  transition: color var(--wx-transition);
 }
 
 .article-item-list:hover .article-meta-info {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 .article-item-list:hover .article-meta-info .bi {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 /* 分页样式 */
@@ -1290,9 +1265,10 @@ img {
 }
 
 .pagination {
-  background: #ffffff;
-  border-radius: 1rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-lg);
+  box-shadow: var(--wx-shadow-sm);
   padding: 0.5rem;
   display: flex;
   align-items: center;
@@ -1306,28 +1282,28 @@ img {
 .page-link {
   padding: 0.6rem 1rem;
   border: none;
-  border-radius: 0.75rem;
+  border-radius: var(--wx-radius-sm);
   background: transparent;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   font-size: 0.9rem;
   font-weight: 500;
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
   cursor: pointer;
   min-width: 2.5rem;
   text-align: center;
 }
 
 .page-link:hover:not(.disabled) {
-  background: rgba(108, 117, 125, 0.1);
-  color: var(--bs-secondary);
+  background: rgba(var(--bs-primary-rgb), 0.08);
+  color: var(--bs-primary);
   transform: translateY(-1px);
 }
 
 .page-item.active .page-link {
-  background: linear-gradient(135deg, var(--bs-secondary), var(--bs-dark));
-  color: white;
+  background: var(--wx-gradient-primary);
+  color: #fff;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(108, 117, 125, 0.4);
+  box-shadow: 0 2px 8px rgba(var(--bs-primary-rgb), 0.3);
 }
 
 .page-item.disabled .page-link {
@@ -1587,162 +1563,20 @@ img {
   }
 }
 
-/* 暗黑模式适配 */
+/* 暗黑模式适配：颜色已由 CSS 变量自动切换，仅微调阴影深度 */
 [data-bs-theme='dark'] {
-  .tags-count {
-    background: linear-gradient(135deg, var(--bs-tertiary-bg), var(--bs-body-bg));
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  }
-
-  .tags-grid {
-    background: linear-gradient(135deg, var(--bs-tertiary-bg), var(--bs-body-bg));
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  }
-
-  .tag-title {
-    color: var(--bs-heading-color);
-  }
-
-  .tag-description {
-    color: var(--bs-secondary-color);
-  }
-
-  .tag-card {
-    background-color: var(--bs-body-bg);
-    border-color: var(--bs-border-color);
-  }
-
-  .tag-card-title {
-    color: var(--bs-heading-color);
-  }
-
-  .tag-card-description {
-    color: var(--bs-secondary-color);
-  }
-
-  .tag-article-count {
-    background-color: rgba(var(--bs-primary-rgb), 0.2);
-    color: var(--bs-primary);
-  }
-
-  .tag-avatar {
-    background-color: var(--bs-body-bg);
-    border-color: var(--bs-body-bg);
-  }
-
-  .tag-info {
-    background: linear-gradient(135deg, var(--bs-tertiary-bg), var(--bs-body-bg));
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  }
-
-  .tag-info-avatar-img {
-    border-color: var(--bs-secondary-bg);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  }
-
-  .tag-info-avatar-img:hover {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-  }
-
-  .article-item-card,
-  .article-item-list {
-    background-color: var(--bs-body-bg);
-    border-color: var(--bs-border-color);
-  }
-
-  .article-title {
-    color: var(--bs-heading-color);
-  }
-
-  .article-desc {
-    color: var(--bs-secondary-color);
-  }
-
-  .article-title-list {
-    color: var(--bs-heading-color);
-  }
-
-  .article-desc-list {
-    color: var(--bs-secondary-color);
-  }
-
-  .article-meta {
-    color: var(--bs-tertiary-color);
-  }
-
-  .meta-item .bi {
-    color: var(--bs-tertiary-color);
-  }
-
-  .skeleton {
-    background: linear-gradient(90deg, #333 25%, #444 50%, #333 75%);
-    background-size: 200% 100%;
-  }
-
   .article-item-card:hover,
   .article-item-list:hover,
   .article-item-horizontal:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  }
-  
-  /* 横向图文模式暗黑模式 */
-  .article-horizontal-cover {
-    background: linear-gradient(135deg, var(--bs-body-bg), var(--bs-secondary-bg));
-  }
-  
-  .article-title-horizontal {
-    color: var(--bs-heading-color);
-  }
-  
-  .article-item-horizontal:hover .article-title-horizontal {
-    color: var(--bs-primary);
-  }
-  
-  .article-desc-horizontal {
-    color: var(--bs-secondary-color);
-  }
-  
-  .article-horizontal-meta {
-    color: var(--bs-tertiary-color);
-  }
-  
-  .meta-item-horizontal:hover {
-    color: var(--bs-primary);
-  }
-  
-  .meta-item-horizontal .bi {
-    color: var(--bs-tertiary-color);
-  }
-  
-  .meta-item-horizontal:hover .bi {
-    color: var(--bs-primary);
-  }
-  
-  .article-horizontal-cover-img.lazy-error {
-    background: linear-gradient(135deg, var(--bs-body-bg), var(--bs-secondary-bg));
-  }
-  
-  .article-item-horizontal {
-    background-color: var(--bs-body-bg);
-    border-color: var(--bs-border-color);
+    box-shadow: var(--wx-shadow-lg);
   }
 
   .tag-card:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  }
-
-  .pagination {
-    background: var(--bs-body-bg);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  }
-
-  .page-link {
-    color: var(--bs-secondary-color);
+    box-shadow: var(--wx-shadow-md);
   }
 
   .page-link:hover:not(.disabled) {
-    background: rgba(108, 117, 125, 0.2);
-    color: var(--bs-secondary);
+    background: rgba(var(--bs-primary-rgb), 0.15);
   }
 }
 </style>

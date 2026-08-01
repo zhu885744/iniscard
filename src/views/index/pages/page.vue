@@ -9,7 +9,7 @@
     </div>
 
     <!-- 错误状态 -->
-    <div v-else-if="error" class="article-content-wrap card shadow-sm p-3 mt-2">
+    <div v-else-if="error" class="article-content-wrap wx-card p-3 mt-2">
       <p class="mb-0 fw-normal">{{ errorMsg }}</p>
     </div>
 
@@ -18,7 +18,7 @@
       <!-- 归档页面统计信息 -->
       <div v-if="isArchivePage">
         <!-- 统计信息卡片区域 -->
-        <main class="card shadow-sm mt-2">
+        <main class="wx-card mt-2">
           <div class="p-3">
             <h2 class="timeline-title mb-4">数据统计</h2>
             <!-- 统计信息网格 -->
@@ -108,9 +108,9 @@
               </div>
               
               <!-- 无文章数据 -->
-              <div v-else-if="Object.keys(groupedArticles).length === 0" class="text-center py-5 text-muted">
-                <i class="bi bi-file-earmark-text fs-1 mb-3"></i>
-                <p class="mb-0">暂无文章数据，敬请期待～</p>
+              <div v-else-if="Object.keys(groupedArticles).length === 0" class="wx-empty-state">
+                <i class="bi bi-file-earmark-text"></i>
+                <p>暂无文章数据，敬请期待～</p>
               </div>
               
               <div v-else class="timeline-container">
@@ -136,9 +136,9 @@
                   </div>
                 </div>
                 <div v-if="articlePage.value < articlePageCount.value" class="text-center py-4">
-                  <button 
-                    @click="loadMoreArticles" 
-                    class="btn btn-outline-primary btn-sm"
+                  <button
+                    @click="loadMoreArticles"
+                    class="wx-btn-outline"
                     :disabled="articlesLoading.value"
                   >
                     <i class="bi bi-arrow-down-circle me-1"></i>
@@ -149,9 +149,9 @@
 
               <!-- 刷新按钮 -->
               <div class="refresh-container">
-                <button 
-                  @click="refreshArchiveStats" 
-                  class="refresh-btn"
+                <button
+                  @click="refreshArchiveStats"
+                  class="wx-btn-outline"
                   :disabled="refreshingArchive"
                 >
                   <i class="bi bi-arrow-clockwise" :class="{ 'spin': refreshingArchive }"></i>
@@ -173,12 +173,12 @@
         </div>
 
         <!-- 错误状态 -->
-        <div v-else-if="error" class="article-content-wrap card shadow-sm p-3 mt-2">
+        <div v-else-if="error" class="article-content-wrap wx-card p-3 mt-2">
           <p class="mb-0 fw-normal">{{ errorMsg }}</p>
         </div>
 
         <!-- 友链页面主体 -->
-        <main class="card shadow-sm mt-2">
+        <main class="wx-card mt-2">
           <div class="p-3">
           <h2 class="timeline-title mb-4">友情链接</h2>
           <!-- 核心内容区 -->
@@ -202,9 +202,9 @@
             </div>
             
             <!-- 无友链数据 -->
-            <div v-else-if="links.length === 0" class="text-center py-5 text-muted">
-              <i class="bi bi-link-45deg fs-1 mb-3"></i>
-              <p class="mb-0">暂无友链数据，敬请期待～</p>
+            <div v-else-if="links.length === 0" class="wx-empty-state">
+              <i class="bi bi-link-45deg"></i>
+              <p>暂无友链数据，敬请期待～</p>
             </div>
             
             <!-- 友链分组展示 -->
@@ -334,7 +334,7 @@
             
             <!-- 留言显示模块 -->
             <div class="message-display mb-6 mt-2">
-              <div class="card shadow-sm">
+              <div class="wx-card">
                 <div class="card-header bg-transparent">
                   <h3 class="h5 fw-bold mt-2">
                     <i class="bi bi-chat-dots me-2"></i>
@@ -352,7 +352,7 @@
                   <div class="mb-5" v-else-if="isLogin">
                     <textarea 
                       v-model="messageInput"
-                      class="form-control border border-secondary-subtle bg-body" 
+                      class="wx-form-control"
                       rows="3" 
                       placeholder="请输入你的留言..."
                       :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
@@ -369,7 +369,7 @@
                     <div class="d-flex gap-2 mt-3">
                       <button 
                         @click="toggleMessageEmojiPicker"
-                        class="btn btn-outline-secondary btn-sm px-4 emoji-button"
+                        class="wx-btn-outline px-4 emoji-button"
                         :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
                       >
                         <i class="bi bi-emoji-smile me-1"></i> 表情
@@ -414,7 +414,7 @@
                         :key="message.id || index"
                       >
                         <!-- 便利贴样式留言卡片 -->
-                        <div class="sticky-note card shadow-sm">
+                        <div class="sticky-note wx-card">
                           <div class="card-body">
                             <!-- 留言头部：用户信息和时间 -->
                             <div class="d-flex justify-content-between align-items-start mb-3">
@@ -458,7 +458,7 @@
                             <!-- 操作按钮 -->
                             <div class="message-actions">
                               <button 
-                                class="btn btn-sm btn-outline-primary reply-btn" 
+                                class="wx-btn-outline reply-btn"
                                 @click="openReplyModal(message)"
                                 data-bs-toggle="modal"
                                 data-bs-target="#replyModal"
@@ -483,8 +483,9 @@
                   </div>
                   
                   <!-- 无留言提示 -->
-                  <div v-else-if="isCommentEnabled" class="text-center py-5 text-muted">
-                    <p class="mb-0 h6">暂无留言，快来抢沙发吧～</p>
+                  <div v-else-if="isCommentEnabled" class="wx-empty-state">
+                    <i class="bi bi-chat-dots"></i>
+                    <p>暂无留言，快来抢沙发吧～</p>
                   </div>
                   
                   <!-- 回复弹窗 -->
@@ -541,7 +542,7 @@
                             <h6 class="mb-2">回复 {{ selectedMessage?.result?.author?.nickname || selectedMessage?.author?.nickname || selectedMessage?.nickname || '用户' }}:</h6>
                             <textarea 
                               v-model="replyInput"
-                              class="form-control border border-secondary-subtle bg-body" 
+                              class="wx-form-control"
                               rows="3" 
                               placeholder="请输入你的回复..."
                               :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
@@ -567,7 +568,7 @@
                               </button>
                               <button 
                                 @click="handleSubmitReply(selectedMessage.id)"
-                                class="btn btn-sm btn-primary px-3 flex-grow-1"
+                                class="wx-btn-gradient px-3 flex-grow-1"
                                 :disabled="!replyInput.trim() || isPublishingMessage"
                               >
                                 <i class="bi" :class="isPublishingMessage ? 'bi-arrow-clockwise spin' : ''"></i>
@@ -614,7 +615,7 @@
       <!-- 普通独立页面 -->
       <div v-else>
         <!-- 页面内容区：核心阅读区，重写样式 -->
-        <main class="article-content-wrap card shadow-sm mt-2">
+        <main class="article-content-wrap wx-card mt-2">
           <div class="p-3">
           <!-- 页面头部：标题+元信息 -->
           <header class="article-header">
@@ -722,7 +723,7 @@
                 >
                 <button 
                   type="button" 
-                  class="btn btn-outline-secondary"
+                  class="wx-btn-outline"
                   @click="handleUploadAvatar"
                 >
                   上传
@@ -732,7 +733,7 @@
             <div class="mb-3">
               <label for="linkDescription" class="form-label">网站描述</label>
               <textarea 
-                class="form-control" 
+                class="form-control"
                 id="linkDescription" 
                 v-model="linkForm.description"
                 rows="3"
@@ -745,7 +746,7 @@
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
           <button 
             type="button" 
-            class="btn btn-primary" 
+            class="wx-btn-gradient"
             @click="handleLinkApply"
             :disabled="isSubmitting"
           >
@@ -2065,15 +2066,15 @@ onUnmounted(() => {
 /* 文章元信息 */
 .article-meta {
   font-size: 0.9rem;
-  color: #6b7280;
+  color: var(--bs-secondary-color);
   flex-wrap: wrap;
   justify-content: center;
   gap: 1.5rem;
   padding: 1rem 0;
-  border-top: 1px solid #e5e7eb;
-  border-bottom: 1px solid #e5e7eb;
+  border-top: 1px solid var(--bs-border-color);
+  border-bottom: 1px solid var(--bs-border-color);
   margin: 1rem 0 2rem;
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
 }
 .article-meta .meta-item {
   white-space: nowrap;
@@ -2187,17 +2188,17 @@ onUnmounted(() => {
   align-items: center;
   gap: 1rem;
   padding: 1.5rem;
-  border-radius: 0.5rem;
+  border-radius: var(--wx-radius-md);
   background-color: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
-  box-shadow: var(--bs-box-shadow-sm);
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  box-shadow: var(--wx-shadow-sm);
+  transition: var(--wx-transition);
 }
 
 .stat-card:hover {
-  transform: translateY(-5px);
-  box-shadow: var(--bs-box-shadow);
-  border-color: var(--bs-border-color-translucent);
+  transform: translateY(-2px);
+  box-shadow: var(--wx-shadow-md);
+  border-color: rgba(var(--bs-primary-rgb), 0.3);
 }
 
 /* 统计图标样式 */
@@ -2265,30 +2266,7 @@ onUnmounted(() => {
   border-top: 1px solid var(--bs-border-color);
 }
 
-.refresh-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.375rem;
-  background-color: var(--bs-secondary-bg);
-  color: var(--bs-body-color);
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.refresh-btn:hover {
-  background-color: var(--bs-secondary);
-  border-color: var(--bs-secondary);
-  color: var(--bs-white);
-}
-
-.refresh-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+/* 刷新按钮已使用全局 wx-btn-outline */
 
 .refresh-info {
   font-size: 0.75rem;
@@ -2417,9 +2395,9 @@ onUnmounted(() => {
 .timeline-content {
   background-color: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
-  border-radius: 0.75rem;
+  border-radius: var(--wx-radius-md);
   padding: 1.25rem;
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
   position: relative;
   overflow: hidden;
 }
@@ -2438,8 +2416,8 @@ onUnmounted(() => {
 }
 
 .timeline-content:hover {
-  box-shadow: var(--bs-box-shadow-lg);
-  transform: translateY(-3px);
+  box-shadow: var(--wx-shadow-lg);
+  transform: translateY(-2px);
   border-color: var(--bs-primary);
 }
 
@@ -2607,15 +2585,15 @@ onUnmounted(() => {
 /* 友链卡片样式 */
 .link-card {
   padding: 1.5rem;
-  border-radius: 0.5rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border-radius: var(--wx-radius-md);
+  box-shadow: var(--wx-shadow-sm);
+  transition: var(--wx-transition);
   text-align: center;
 }
 
 .link-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+  box-shadow: var(--wx-shadow-md);
 }
 
 /* 友链头像 */
@@ -2628,7 +2606,7 @@ onUnmounted(() => {
   height: 64px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #e5e7eb;
+  border: 2px solid var(--bs-border-color);
   transition: transform 0.3s ease;
 }
 
@@ -2655,7 +2633,7 @@ onUnmounted(() => {
 /* 友链URL */
 .link-url {
   font-size: 0.85rem;
-  color: #3b82f6;
+  color: var(--bs-primary);
   text-decoration: none;
   transition: color 0.2s ease;
   word-break: break-all;
@@ -2726,17 +2704,17 @@ onUnmounted(() => {
 /* 核心：现代化友链卡片样式 */
 .link-card {
   border: 1px solid var(--bs-border-color);
-  border-radius: 0.875rem;
-  transition: all 0.3s ease;
+  border-radius: var(--wx-radius-lg);
+  transition: var(--wx-transition);
   background-color: var(--bs-body-bg);
-  min-height: 120px; /* 长方形高度 */
+  min-height: 120px;
 }
 
 /* 卡片悬浮效果 */
 .link-card:hover {
-  box-shadow: var(--bs-box-shadow-lg);
-  border-color: var(--bs-border-color-translucent);
-  transform: translateY(-3px);
+  box-shadow: var(--wx-shadow-lg);
+  border-color: rgba(var(--bs-primary-rgb), 0.3);
+  transform: translateY(-2px);
 }
 
 /* 头像样式（现代化卡片中适当放大） */
@@ -2875,15 +2853,15 @@ onUnmounted(() => {
 /* 友链小卡片样式 */
 .link-card-small {
   border: 1px solid var(--bs-border-color);
-  border-radius: 0.5rem;
+  border-radius: var(--wx-radius-md);
   padding: 1rem;
   background-color: var(--bs-body-bg);
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 .link-card-small:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--bs-box-shadow-lg);
+  transform: translateY(-2px);
+  box-shadow: var(--wx-shadow-md);
   border-color: var(--bs-primary);
 }
 
@@ -3012,9 +2990,9 @@ onUnmounted(() => {
 
 /* 便利贴样式增强 */
 .sticky-note {
-  border-radius: 4px;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
+  border-radius: var(--wx-radius-md);
+  box-shadow: var(--wx-shadow-sm);
+  transition: var(--wx-transition);
   cursor: move;
   background-color: #fff9c4;
   border: none;
@@ -3041,8 +3019,8 @@ onUnmounted(() => {
 }
 
 .sticky-note:hover {
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15), 0 4px 8px rgba(0, 0, 0, 0.12);
-  transform: translateY(-3px) rotate(0deg) !important;
+  box-shadow: var(--wx-shadow-md);
+  transform: translateY(-2px) rotate(0deg) !important;
 }
 
 /* 拖拽相关样式 */
@@ -3096,14 +3074,10 @@ onUnmounted(() => {
 /* 便利贴样式 */
 .sticky-note {
   position: relative;
-  border-radius: 0.5rem;
+  border-radius: var(--wx-radius-md);
   background-color: #fff9c4;
-  border: 1px solid #f5f5f5;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.sticky-note:hover {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--bs-border-color);
+  box-shadow: var(--wx-shadow-sm);
 }
 
 /* 留言头像 */
@@ -3120,7 +3094,7 @@ onUnmounted(() => {
   line-height: 1.6;
   font-size: 0.95rem;
   padding: 0.75rem;
-  border-radius: 6px;
+  border-radius: var(--wx-radius-sm);
   background-color: rgba(255, 255, 255, 0.5);
 }
 
@@ -3128,72 +3102,24 @@ onUnmounted(() => {
   background-color: rgba(255, 255, 255, 0.5);
 }
 
-/* 暗黑模式适配 */
+/* 暗黑模式适配：颜色已由 CSS 变量自动切换，仅处理便利贴特殊背景 */
 [data-bs-theme=dark] {
   .sticky-note {
     background-color: #33332a;
-    border: 1px solid #444;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--bs-border-color);
+    box-shadow: var(--wx-shadow-md);
   }
-  
+
   .sticky-note:hover {
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--wx-shadow-lg);
   }
-  
+
   .message-content {
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: rgba(255, 255, 255, 0.08);
   }
-  
+
   .message-content:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-  }
-  
-  .message-avatar {
-    border: 2px solid rgba(var(--bs-primary-rgb), 0.2);
-  }
-  
-  .message-avatar:hover {
-    border-color: rgba(var(--bs-primary-rgb), 0.4);
-  }
-  
-  .reply-icon:hover {
-    background-color: rgba(var(--bs-primary-rgb), 0.2);
-  }
-  
-  #replyModal .modal-content {
-    background-color: var(--bs-dark);
-    border-color: var(--bs-border-color);
-  }
-  
-  #replyModal .modal-header,
-  #replyModal .modal-footer {
-    border-color: var(--bs-border-color);
-  }
-  
-  #replyModal .reply-item {
-    background-color: rgba(var(--bs-primary-rgb), 0.1);
-  }
-  
-  #replyModal .reply-item:hover {
-    background-color: rgba(var(--bs-primary-rgb), 0.15);
-  }
-  
-  .reply-form {
-    background-color: rgba(var(--bs-primary-rgb), 0.05);
-  }
-  
-  /* 留言统计适配 */
-  .message-stats .card {
-    background-color: var(--bs-dark);
-    border-color: var(--bs-border-color);
-  }
-  
-  .message-stats .fs-3 {
-    color: var(--bs-light);
-  }
-  
-  .message-stats .text-muted {
-    color: var(--bs-secondary-color) !important;
+    background-color: rgba(255, 255, 255, 0.12);
   }
 }
 
@@ -3256,7 +3182,7 @@ onUnmounted(() => {
 
 /* 回复输入框 */
 .reply-form {
-  border-radius: 8px;
+  border-radius: var(--wx-radius-sm);
   padding: 1rem;
   background-color: rgba(var(--bs-primary-rgb), 0.02);
 }

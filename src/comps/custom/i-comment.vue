@@ -1,8 +1,8 @@
 <!-- src/comps/CommentList.vue 通用评论组件 -->
 <template>
-  <div v-if="articleId && isCommentVisible" class="card shadow-sm bg-body-tertiary">
+  <div v-if="articleId && isCommentVisible" class="wx-card">
     <!-- 评论区标题：接收props的评论数，动态展示 -->
-    <div class="card-header bg-transparent">
+    <div class="card-header bg-transparent border-0">
       <h3 class="h5 fw-bold mt-2">
         <i class="bi bi-chat-dots me-2"></i>
         评论 ({{ commentCount || 0 }})
@@ -10,9 +10,9 @@
     </div>
     <div class="card-body">
       <!-- 评论功能关闭提示 -->
-      <div v-if="!isCommentEnabled" class="text-center py-5 text-muted">
-        <i class="bi bi-chat-x fs-3 mb-2"></i>
-        <p class="text-sm text-muted mt-2">感谢您的关注，评论功能正在维护中</p>
+      <div v-if="!isCommentEnabled" class="wx-empty-state">
+        <i class="bi bi-chat-x"></i>
+        <p>感谢您的关注，评论功能正在维护中</p>
       </div>
       
       <!-- 评论输入框：仅登录状态显示 -->
@@ -39,16 +39,14 @@
         <div class="d-flex gap-2 mt-2 align-items-center">
           <button 
             @click.stop="toggleEmojiPicker"
-            class="btn btn-light border border-secondary-subtle emoji-button"
-            :class="{ 'bg-dark border-dark-subtle text-white': isDarkMode }"
+            class="wx-btn-outline emoji-button"
             title="表情"
           >
             <i class="bi bi-emoji-smile fs-5"></i>
           </button>
           <button 
             @click="openImageModal"
-            class="btn btn-light border border-secondary-subtle"
-            :class="{ 'bg-dark border-dark-subtle text-white': isDarkMode }"
+            class="wx-btn-outline"
             title="图片"
           >
             <i class="bi bi-image fs-5"></i>
@@ -56,28 +54,28 @@
           <div class="flex-grow-1"></div>
           <button 
               @click="handlePublish"
-              class="btn btn-primary px-5 rounded-pill"
+              class="wx-btn-gradient px-5"
               :disabled="!commentInput.trim() || isCommenting"
             >
               {{ isCommenting ? '发布中...' : '评论' }}
-            </button>
+          </button>
         </div>
       </div>
 
       <!-- 未登录引导区 -->
-      <div class="mb-5 p-4 bg-body text-center border" v-else-if="isCommentEnabled && !isLogin">
+      <div class="mb-5 p-4 bg-body text-center border rounded-3" v-else-if="isCommentEnabled && !isLogin">
         <i class="bi bi-person-circle fs-3 mb-2"></i>
         <p class="mb-3 text-muted">登录后即可发表评论～</p>
         <div class="d-flex gap-2 justify-content-center">
           <button 
             @click="handleToLogin()"
-            class="btn btn-primary btn-sm px-4"
+            class="wx-btn-gradient btn-sm px-4"
           >
             登录
           </button>
           <button 
             @click="handleToRegister()"
-            class="btn btn-outline-primary btn-sm px-4"
+            class="wx-btn-outline btn-sm px-4"
           >
             注册
           </button>
@@ -171,14 +169,13 @@
                 <div class="d-flex gap-2">
                   <button 
                     @click.stop="toggleReplyEmojiPicker"
-                    class="btn btn-outline-secondary px-4 emoji-button"
-                    :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
+                    class="wx-btn-outline emoji-button"
                   >
                     <i class="bi bi-emoji-smile me-1"></i>表情
                   </button>
                   <button 
                     @click="handleSubmitReply()"
-                    class="btn btn-primary px-4 publish-btn flex-grow-1"
+                    class="wx-btn-gradient publish-btn flex-grow-1"
                     :disabled="!replyInput.trim() || isCommenting"
                   >
                     <i class="bi" :class="isCommenting ? 'bi-arrow-clockwise spin' : 'bi-paper-plane-fill'"></i>
@@ -273,14 +270,13 @@
                           <div class="d-flex gap-2">
                             <button 
                               @click.stop="toggleReplyEmojiPicker"
-                              class="btn btn-outline-secondary px-3 emoji-button"
-                              :class="{ 'bg-dark border-dark-subtle': isDarkMode }"
+                              class="wx-btn-outline emoji-button"
                             >
                               <i class="bi bi-emoji-smile me-1"></i>表情
                             </button>
                             <button 
                               @click="handleSubmitReply()"
-                              class="btn btn-primary px-3 publish-btn flex-grow-1"
+                              class="wx-btn-gradient publish-btn flex-grow-1"
                               :disabled="!replyInput.trim() || isCommenting"
                             >
                               <i class="bi" :class="isCommenting ? 'bi-arrow-clockwise spin' : 'bi-paper-plane-fill'"></i>
@@ -307,8 +303,9 @@
       </div>
 
       <!-- 无评论提示 -->
-      <div v-else-if="isCommentEnabled && !isLoading" class="text-center py-5 text-muted">
-        <p class="mb-0 h6">暂无评论，快来抢沙发吧～</p>
+      <div v-else-if="isCommentEnabled && !isLoading" class="wx-empty-state">
+        <i class="bi bi-chat-square-text"></i>
+        <p>暂无评论，快来抢沙发吧～</p>
       </div>
 
       <!-- 分页控件 -->
@@ -349,9 +346,9 @@
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label d-block mb-2">上传图片</label>
-            <button 
-              type="button" 
-              class="btn btn-primary btn-sm"
+            <button
+              type="button"
+              class="wx-btn-gradient btn-sm"
               @click="handleUploadImage"
               :disabled="uploadingImage"
             >
@@ -359,11 +356,11 @@
               {{ uploadingImage ? '上传中...' : '上传图片' }}
             </button>
           </div>
-          
+
           <div class="mb-3">
-            <button 
-              type="button" 
-              class="btn btn-outline-secondary btn-sm"
+            <button
+              type="button"
+              class="wx-btn-outline btn-sm"
               @click="showCustomUrlInput = !showCustomUrlInput"
             >
               <i class="bi bi-link-45deg me-2"></i>自定义链接
@@ -381,9 +378,9 @@
                 placeholder="请输入图片链接"
                 @keyup.enter="insertImage"
               >
-              <button 
-                type="button" 
-                class="btn btn-outline-primary"
+              <button
+                type="button"
+                class="wx-btn-outline"
                 @click="applyCustomImageUrl"
                 :disabled="!imageUrl.trim()"
               >
@@ -403,8 +400,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" @click="closeImageModal">取消</button>
-          <button type="button" class="btn btn-primary" @click="insertImage" :disabled="!previewImage">确定</button>
+          <button type="button" class="wx-btn-outline" @click="closeImageModal">取消</button>
+          <button type="button" class="wx-btn-gradient" @click="insertImage" :disabled="!previewImage">确定</button>
         </div>
       </div>
     </div>
@@ -1141,26 +1138,57 @@ watch(
 </script>
 
 <style scoped>
-/* 基础样式优化 */
+/* 卡片头部统一间距 */
+.wx-card > .card-header {
+  padding: 1rem 1.25rem 0.5rem;
+}
+
+.wx-card > .card-body {
+  padding: 1.25rem;
+}
+
+/* 头像 */
 .avatar {
-  transition: transform 0.2s ease;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--bs-border-color);
+  transition: var(--wx-transition);
 }
 
 .avatar:hover {
   transform: scale(1.05);
+  border-color: rgba(var(--bs-primary-rgb), 0.4);
 }
 
+/* 评论项 */
 .comment-item {
-  transition: all 0.2s ease;
+  padding: 0.875rem;
+  border-radius: var(--wx-radius-md);
+  transition: var(--wx-transition);
 }
 
 .comment-item:hover {
-  background-color: rgba(var(--bs-primary-rgb), 0.02);
+  background-color: var(--bs-tertiary-bg);
+}
+
+/* 回复项 */
+.reply-item {
+  padding: 0.75rem;
+  border-radius: var(--wx-radius-md);
+  transition: var(--wx-transition);
+}
+
+.reply-item:hover {
+  background-color: var(--bs-tertiary-bg);
 }
 
 /* 回复输入框 */
 .reply-form {
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
+  padding: 0.75rem;
+  background: var(--bs-tertiary-bg);
+  border-radius: var(--wx-radius-md);
+  border: 1px solid var(--bs-border-color);
 }
 
 /* 移动端适配 */
@@ -1169,7 +1197,7 @@ watch(
     width: 36px !important;
     height: 36px !important;
   }
-  
+
   .reply-item .avatar {
     width: 28px !important;
     height: 28px !important;
@@ -1177,30 +1205,25 @@ watch(
 }
 
 /* 输入框焦点 */
+:deep(textarea.form-control) {
+  border-radius: var(--wx-radius-sm);
+  transition: var(--wx-transition);
+}
+
 :deep(textarea:focus) {
   border-color: var(--bs-primary) !important;
-  box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25) !important;
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15) !important;
   outline: none !important;
 }
 
-/* 按钮效果 */
-:deep(.btn-outline-primary:hover) {
-  background-color: var(--bs-primary);
-  border-color: var(--bs-primary);
-}
-
+/* 按钮统一过渡 */
 :deep(.btn) {
-  transition: all 0.2s ease;
+  transition: var(--wx-transition);
 }
 
 /* 加载动画 */
 .spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  animation: wx-spin 1s linear infinite;
 }
 
 /* 评论内容 */
@@ -1219,29 +1242,15 @@ watch(
 
 /* 发布按钮 */
 .publish-btn {
-  transition: all 0.3s ease;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.5px;
-}
-
-.publish-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(var(--bs-primary-rgb), 0.3);
-}
-
-.publish-btn:disabled {
-  opacity: 0.6;
-  transform: none;
-  box-shadow: none;
 }
 
 /* 表情按钮 */
 .emoji-button {
-  transition: all 0.3s ease;
-}
-
-.emoji-button:hover {
-  transform: scale(1.05);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 引用样式 */
@@ -1249,7 +1258,12 @@ watch(
   color: var(--bs-secondary) !important;
   background-color: rgba(var(--bs-secondary-rgb), 0.1);
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--wx-radius-sm);
   display: inline-block;
+}
+
+/* 空状态图标颜色 */
+.wx-empty-state i {
+  color: var(--bs-secondary-color);
 }
 </style>

@@ -11,28 +11,24 @@
       aria-modal="true"
       id="checkinModal"
     >
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 480px; margin: 1.75rem auto;">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title" id="checkinModalLabel">
-              <i class="bi bi-calendar-check me-2"></i>每日签到
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable checkin-modal-dialog" style="max-width: 460px; margin: 1.75rem auto;">
+        <div class="modal-content checkin-modal-content">
+          <div class="modal-header checkin-modal-header">
+            <h5 class="modal-title d-flex align-items-center" id="checkinModalLabel">
+              <i class="bi bi-calendar-check-fill me-2"></i>每日签到
             </h5>
             <button type="button" class="btn-close" @click="hide()" aria-label="Close"></button>
           </div>
 
           <div class="modal-body">
-            <ul class="nav nav-tabs nav-fill mb-3">
-              <li class="nav-item">
-                <button class="nav-link" :class="{ active: state.activeTab === 'checkin' }" @click="switchTab('checkin')">
-                  <i class="bi bi-calendar-check me-1"></i>签到
-                </button>
-              </li>
-              <li class="nav-item">
-                <button class="nav-link" :class="{ active: state.activeTab === 'rank' }" @click="switchTab('rank')">
-                  <i class="bi bi-trophy me-1"></i>签到排行榜
-                </button>
-              </li>
-            </ul>
+            <div class="checkin-tabs nav nav-tabs nav-fill mb-3">
+              <button class="nav-link checkin-tab" :class="{ active: state.activeTab === 'checkin' }" @click="switchTab('checkin')">
+                <i class="bi bi-calendar-check me-1"></i>签到
+              </button>
+              <button class="nav-link checkin-tab" :class="{ active: state.activeTab === 'rank' }" @click="switchTab('rank')">
+                <i class="bi bi-trophy me-1"></i>排行榜
+              </button>
+            </div>
 
             <div v-show="state.activeTab === 'checkin'" class="checkin-panel">
               <div class="checkin-status-card">
@@ -308,6 +304,9 @@ defineExpose({ show, hide })
 </script>
 
 <style scoped>
+/* ==========================================
+ * 过渡动画
+ * ========================================== */
 .modal-fade-enter-active,
 .modal-fade-leave-active {
   transition: all 0.3s ease;
@@ -316,7 +315,7 @@ defineExpose({ show, hide })
 .modal-fade-enter-from,
 .modal-fade-leave-to {
   opacity: 0;
-  transform: scale(0.95);
+  transform: scale(0.95) translateY(-10px);
 }
 
 .backdrop-fade-enter-active,
@@ -329,151 +328,239 @@ defineExpose({ show, hide })
   opacity: 0;
 }
 
-.nav-tabs {
+/* ==========================================
+ * 模态框容器
+ * ========================================== */
+:deep(.checkin-modal-content) {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-lg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15), 0 8px 20px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+:deep(.checkin-modal-header) {
+  background: linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.1), rgba(108, 92, 231, 0.08));
   border-bottom: 1px solid var(--bs-border-color);
+  padding: 1.125rem 1.5rem;
 }
 
-.nav-tabs .nav-link {
-  border: none;
-  color: var(--bs-secondary-color);
-  font-size: 0.875rem;
-  padding: 8px 12px;
-  transition: all 0.2s;
+:deep(.checkin-modal-header .modal-title) {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--bs-body-color);
 }
 
-.nav-tabs .nav-link:hover {
+:deep(.checkin-modal-header .modal-title i) {
   color: var(--bs-primary);
+  font-size: 1.2rem;
 }
 
-.nav-tabs .nav-link.active {
-  color: var(--bs-primary);
-  border-bottom: 2px solid var(--bs-primary);
+:deep(.modal-body) {
+  padding: 1.5rem;
 }
 
-.checkin-btn {
-  width: 100%;
-  padding: 14px 24px;
-  border: none;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--bs-primary), #6c5ce7);
-  color: white;
-  font-size: 1rem;
+/* ==========================================
+ * 标签页
+ * ========================================== */
+.checkin-tabs {
+  border-bottom: 2px solid var(--bs-border-color);
+  gap: 4px;
+}
+
+.checkin-tab {
+  border: none !important;
+  color: var(--bs-secondary-color) !important;
+  font-size: 0.9rem;
   font-weight: 500;
-  cursor: pointer;
-  transition: all 0.3s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  padding: 8px 12px !important;
+  border-radius: var(--wx-radius-sm) var(--wx-radius-sm) 0 0;
+  transition: all 0.2s ease;
+  position: relative;
 }
 
-.checkin-btn:hover:not(.disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.3);
+.checkin-tab:hover {
+  color: var(--bs-primary) !important;
+  background: rgba(var(--bs-primary-rgb), 0.05);
 }
 
-.checkin-btn.disabled {
-  background: var(--bs-border-color);
-  color: var(--bs-secondary-color);
-  cursor: not-allowed;
+.checkin-tab.active {
+  color: var(--bs-primary) !important;
+  background: transparent;
 }
 
+.checkin-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--bs-primary);
+  border-radius: 3px 3px 0 0;
+}
+
+/* ==========================================
+ * 签到状态卡片
+ * ========================================== */
 .checkin-status-card {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 20px;
   background: var(--bs-tertiary-bg);
-  border-radius: 12px;
-  margin-bottom: 20px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-md);
+  margin-bottom: 16px;
 }
 
 .checkin-status-icon {
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--bs-primary), #6c5ce7);
-  color: white;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.75rem;
+  font-size: 1.6rem;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.25);
 }
 
 .checkin-status-icon.checked {
   background: linear-gradient(135deg, var(--bs-success), #00b894);
+  box-shadow: 0 4px 12px rgba(var(--bs-success-rgb), 0.25);
 }
 
 .checkin-status-info {
   flex: 1;
+  min-width: 0;
 }
 
 .checkin-status-title {
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 700;
   color: var(--bs-body-color);
   margin-bottom: 4px;
 }
 
 .checkin-status-desc {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--bs-secondary-color);
 }
 
+/* ==========================================
+ * 统计数据
+ * ========================================== */
 .checkin-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .checkin-stat-item {
   text-align: center;
-  padding: 16px;
+  padding: 16px 8px;
   background: var(--bs-tertiary-bg);
-  border-radius: 10px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-md);
+  transition: transform 0.2s;
+}
+
+.checkin-stat-item:hover {
+  transform: translateY(-2px);
 }
 
 .checkin-stat-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--bs-primary);
+  font-size: 1.6rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--bs-primary), #6c5ce7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   margin-bottom: 4px;
+  line-height: 1.2;
 }
 
 .checkin-stat-label {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--bs-secondary-color);
 }
 
+/* ==========================================
+ * 签到按钮
+ * ========================================== */
+.checkin-btn {
+  width: 100%;
+  padding: 14px 24px;
+  border: none;
+  border-radius: var(--wx-radius-md);
+  background: linear-gradient(135deg, var(--bs-primary), #6c5ce7);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.checkin-btn:hover:not(.disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(var(--bs-primary-rgb), 0.35);
+  filter: brightness(1.05);
+}
+
+.checkin-btn:active:not(.disabled) {
+  transform: translateY(0);
+}
+
+.checkin-btn.disabled {
+  background: var(--bs-border-color);
+  color: var(--bs-secondary-color);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ==========================================
+ * 排行榜
+ * ========================================== */
 .rank-tabs {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 16px;
+  background: var(--bs-tertiary-bg);
+  padding: 4px;
+  border-radius: var(--wx-radius-sm);
 }
 
 .rank-tab {
   flex: 1;
-  padding: 6px 8px;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 6px;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 7px;
   background: transparent;
   color: var(--bs-secondary-color);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
 }
 
 .rank-tab:hover {
-  border-color: var(--bs-primary);
   color: var(--bs-primary);
 }
 
 .rank-tab.active {
-  border-color: var(--bs-primary);
-  background: var(--bs-primary);
-  color: white;
+  background: var(--bs-body-bg);
+  color: var(--bs-primary);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
 .rank-loading,
@@ -481,7 +568,7 @@ defineExpose({ show, hide })
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40px 20px;
+  padding: 48px 20px;
   color: var(--bs-secondary-color);
 }
 
@@ -491,13 +578,20 @@ defineExpose({ show, hide })
 }
 
 .rank-empty i {
-  font-size: 2rem;
+  font-size: 2.5rem;
   margin-bottom: 12px;
+  opacity: 0.4;
+}
+
+.rank-empty p {
+  margin: 0;
+  font-size: 0.9rem;
 }
 
 .rank-list {
   max-height: 400px;
   overflow-y: auto;
+  padding-right: 2px;
 }
 
 .rank-item {
@@ -505,24 +599,35 @@ defineExpose({ show, hide })
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--wx-radius-sm);
   background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
   margin-bottom: 8px;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .rank-item.top {
-  background: linear-gradient(135deg, rgba(var(--bs-warning-rgb), 0.1), rgba(var(--bs-primary-rgb), 0.05));
+  background: linear-gradient(135deg, rgba(var(--bs-warning-rgb), 0.12), rgba(var(--bs-primary-rgb), 0.06));
+  border-color: rgba(var(--bs-warning-rgb), 0.3);
 }
 
 .rank-num {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 700;
   flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+}
+
+.rank-item.top .rank-num {
+  border: none;
+  background: transparent;
 }
 
 .rank-1 {
@@ -538,11 +643,12 @@ defineExpose({ show, hide })
 }
 
 .rank-avatar {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
+  border: 2px solid var(--bs-border-color);
 }
 
 .rank-avatar img {
@@ -556,11 +662,12 @@ defineExpose({ show, hide })
   display: flex;
   flex-direction: column;
   min-width: 0;
+  gap: 2px;
 }
 
 .rank-name {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--bs-body-color);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -572,19 +679,70 @@ defineExpose({ show, hide })
   color: var(--bs-secondary-color);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .rank-stats i {
-  font-size: 0.625rem;
+  font-size: 0.7rem;
 }
 
+/* ==========================================
+ * 滚动条
+ * ========================================== */
+.rank-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rank-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rank-list::-webkit-scrollbar-thumb {
+  background: var(--bs-border-color);
+  border-radius: 3px;
+}
+
+.rank-list::-webkit-scrollbar-thumb:hover {
+  background: var(--bs-secondary-color);
+}
+
+/* ==========================================
+ * 深色模式
+ * ========================================== */
 [data-bs-theme="dark"] .checkin-btn:not(.disabled) {
   background: linear-gradient(135deg, var(--bs-primary), #8b5cf6);
 }
 
 [data-bs-theme="dark"] .rank-item.top {
   background: linear-gradient(135deg, rgba(255, 215, 0, 0.15), rgba(var(--bs-primary-rgb), 0.1));
+}
+
+/* ==========================================
+ * 响应式
+ * ========================================== */
+@media (max-width: 576px) {
+  :deep(.modal-body) {
+    padding: 1.25rem 1rem;
+  }
+
+  :deep(.checkin-modal-header) {
+    padding: 1rem 1.125rem;
+  }
+
+  .checkin-status-card {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .checkin-status-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 1.4rem;
+  }
+
+  .checkin-stat-value {
+    font-size: 1.4rem;
+  }
 }
 </style>

@@ -99,13 +99,13 @@
           </div>
           
           <!-- 空状态 -->
-          <div v-else class="text-center py-5">
-            <i class="bi bi-inbox text-muted fs-1 d-block mb-3 opacity-50"></i>
-            <p class="text-muted mb-0">暂无系统公告</p>
+          <div v-else class="wx-empty-state">
+            <i class="bi bi-inbox"></i>
+            <p>暂无系统公告</p>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+          <button type="button" class="wx-btn-outline" data-bs-dismiss="modal">关闭</button>
         </div>
       </div>
     </div>
@@ -142,26 +142,26 @@
           </div>
           
           <!-- 公告内容 -->
-          <div class="border rounded p-4">
+          <div class="border rounded-3 p-4" style="background: var(--bs-tertiary-bg);">
             <div v-html="formatContent(currentNotice?.content)" class="text-break"></div>
           </div>
-          
+
           <!-- 查看详情链接 -->
           <div v-if="currentNotice?.url" class="mt-3 text-center">
             <a
               :href="currentNotice.url"
               :target="currentNotice.target || '_blank'"
-              class="btn btn-secondary"
+              class="wx-btn-gradient"
             >
               <i class="bi bi-link-45deg me-1"></i>查看详情
             </a>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" @click="backToList">
+          <button type="button" class="wx-btn-outline" @click="backToList">
             <i class="bi bi-arrow-left me-1"></i>返回列表
           </button>
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+          <button type="button" class="wx-btn-outline" data-bs-dismiss="modal">关闭</button>
         </div>
       </div>
     </div>
@@ -378,9 +378,9 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
   position: relative;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--wx-shadow-md);
 }
 
 .rounded-button {
@@ -388,14 +388,14 @@ onUnmounted(() => {
 }
 
 .square-button {
-  border-radius: 8px;
+  border-radius: var(--wx-radius-sm);
 }
 
 /* 按钮悬停效果 */
 .float-button:hover {
   transform: translateY(-3px);
   filter: brightness(1.1);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--wx-shadow-lg);
 }
 
 /* 悬浮内容 */
@@ -406,29 +406,28 @@ onUnmounted(() => {
   transform: translateY(-50%);
   margin-right: 10px;
   padding: 8px;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-md);
+  box-shadow: var(--wx-shadow-lg);
   white-space: normal;
   word-break: break-word;
   z-index: 1000;
   opacity: 0;
   visibility: hidden;
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
   pointer-events: none;
   width: 200px;
-  max-height: 300px;
+  max-height: calc(100vh - 100px);
   overflow-y: auto;
   overflow-x: hidden;
-  /* 确保不会超出页面底部 */
-  max-height: calc(100vh - 100px);
 }
 
 /* 图片样式 */
 .float-button-content img {
   width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: var(--wx-radius-sm);
   display: block;
 }
 
@@ -451,8 +450,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffc107;
-  color: #212529;
+  background: var(--bs-warning);
+  color: var(--bs-warning-text, #212529);
+  border: 2px solid var(--bs-body-bg);
   border-radius: 50%;
   z-index: 1000;
 }
@@ -481,48 +481,13 @@ onUnmounted(() => {
 
 /* 列表项交互 */
 .list-group-item {
-  transition: background-color 0.2s ease;
+  transition: var(--wx-transition);
+  border-color: var(--bs-border-color);
 }
 
-.list-group-item:hover {
-  background-color: var(--bs-light);
-}
-
-/* 暗黑模式适配 */
-@media (prefers-color-scheme: dark) {
-  .float-button-content {
-    background: #343a40;
-    color: #e9ecef;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  }
-  
-  .modal-content {
-    background-color: #2b3035;
-    color: #e9ecef;
-  }
-  
-  .modal-header {
-    background-color: var(--bs-secondary) !important;
-  }
-  
-  .list-group-item {
-    background-color: #2b3035;
-    border-color: #495057;
-    color: #e9ecef;
-  }
-  
-  .list-group-item:hover {
-    background-color: #343a40;
-  }
-  
-  .text-muted {
-    color: #adb5bd !important;
-  }
-  
-  .border.rounded.p-4 {
-    background-color: #343a40;
-    border-color: #495057;
-  }
+/* 空状态图标 */
+.wx-empty-state i {
+  color: var(--bs-secondary-color);
 }
 
 /* 响应式调整 */
@@ -530,17 +495,17 @@ onUnmounted(() => {
   .float-buttons-container {
     right: 10px;
   }
-  
+
   .float-button {
     width: 40px;
     height: 40px;
     font-size: 1rem;
   }
-  
+
   .float-button-content {
     max-width: 240px !important;
   }
-  
+
   .position-bottom {
     bottom: 20px;
   }

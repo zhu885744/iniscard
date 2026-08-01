@@ -1377,13 +1377,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.author-page {
-  max-width: 900px;
-  margin: 0 auto;
-}
-
 /* ============ 用户信息卡片样式 ============ */
-
 .author-profile-card {
   border: none;
   box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);

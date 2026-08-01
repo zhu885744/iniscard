@@ -258,11 +258,6 @@
       @click="toArticleDetail(article.id)" 
       style="cursor: pointer;"
     >
-      <!-- 置顶标识 -->
-      <div class="sticky-badge" v-if="article.top === 1">
-        <i class="bi bi-pin-angle-fill"></i> 置顶
-      </div>
-      
       <!-- 网格卡片模式布局 -->
       <div v-if="displayMode === 'grid'" class="card-body p-0 d-flex flex-column h-100">
         <!-- 文章封面 -->
@@ -291,6 +286,7 @@
           <!-- 元信息 -->
           <div class="article-meta d-flex align-items-center w-100 m-0">
             <div class="meta-left d-flex align-items-center gap-0.5">
+              <span v-if="article.top === 1" class="meta-item"><i class="bi bi-pin-angle-fill me-1"></i>置顶</span>
               <span class="meta-item"><i class="bi bi-folder-fill"></i>{{ article?.result?.group?.[0]?.name || '未分类' }}</span>
             </div>
             <div class="meta-right d-flex align-items-center gap-0.5 ms-auto">
@@ -305,6 +301,7 @@
         <div class="d-flex align-items-start gap-4">
           <div class="flex-grow-1 min-width-0">
             <div class="d-flex align-items-center gap-2 mb-2">
+              <span v-if="article.top === 1" class="badge bg-secondary text-white text-xs"><i class="bi bi-pin-angle-fill me-1"></i>置顶</span>
               <span class="badge bg-secondary-subtle text-secondary text-xs">{{ article?.result?.group?.[0]?.name || "未分类" }}</span>
               <span class="text-xs text-muted">{{ formatTime(article.publish_time) }}</span>
             </div>

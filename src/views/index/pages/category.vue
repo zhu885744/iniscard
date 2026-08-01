@@ -3,17 +3,17 @@
     <!-- 加载状态 -->
     <div v-if="loading">
       <!-- 分类信息卡片骨架 -->
-      <div class="category-info card shadow-sm p-4 mt-2">
+      <div class="category-info wx-card p-4 mt-2">
         <div class="category-info-inner">
           <!-- 分类头像骨架 -->
           <div class="category-info-avatar">
-            <div class="skeleton skeleton-avatar"></div>
+            <div class="wx-skeleton skeleton-avatar"></div>
           </div>
 
           <!-- 分类信息骨架 -->
           <div class="category-info-content">
-            <div class="skeleton skeleton-category-title mb-3"></div>
-            <div class="skeleton skeleton-category-description mb-4"></div>
+            <div class="wx-skeleton skeleton-category-title mb-3"></div>
+            <div class="wx-skeleton skeleton-category-description mb-4"></div>
           </div>
         </div>
       </div>
@@ -29,8 +29,8 @@
           v-for="i in 6"
           :key="`skeleton-${i}`"
           :class="[
-            'card',
-            displayMode === 'grid' ? 'article-item-card shadow-sm' : (displayMode === 'horizontal' ? 'article-item-horizontal shadow-sm mt-2' : 'article-item-list shadow-sm mt-2'),
+            'wx-card',
+            displayMode === 'grid' ? 'article-item-card' : (displayMode === 'horizontal' ? 'article-item-horizontal mt-2' : 'article-item-list mt-2'),
           ]"
         >
           <!-- 网格卡片模式骨架 -->
@@ -40,7 +40,7 @@
           >
             <!-- 封面骨架 -->
             <div class="article-cover flex-shrink-0">
-              <div class="skeleton skeleton-cover"></div>
+              <div class="wx-skeleton skeleton-cover"></div>
             </div>
 
             <!-- 内容骨架 -->
@@ -48,15 +48,15 @@
               class="article-content p-2 flex-grow-1 d-flex flex-column"
             >
               <!-- 标题骨架 -->
-              <div class="skeleton skeleton-title mb-1"></div>
+              <div class="wx-skeleton skeleton-title mb-1"></div>
 
               <!-- 摘要骨架 -->
-              <div class="skeleton skeleton-desc mt-auto mb-1"></div>
+              <div class="wx-skeleton skeleton-desc mt-auto mb-1"></div>
 
               <!-- 元信息骨架 -->
               <div class="d-flex justify-content-between mt-2">
-                <div class="skeleton skeleton-meta-left"></div>
-                <div class="skeleton skeleton-meta-right"></div>
+                <div class="wx-skeleton skeleton-meta-left"></div>
+                <div class="wx-skeleton skeleton-meta-right"></div>
               </div>
             </div>
           </div>
@@ -66,11 +66,11 @@
             <div class="d-flex align-items-start gap-4">
               <div class="flex-shrink-0 w-10 h-10 bg-secondary-subtle rounded-lg"></div>
               <div class="flex-grow-1 min-width-0">
-                <div class="skeleton skeleton-title-list mb-2"></div>
-                <div class="skeleton skeleton-desc-list mb-2"></div>
+                <div class="wx-skeleton skeleton-title-list mb-2"></div>
+                <div class="wx-skeleton skeleton-desc-list mb-2"></div>
                 <div class="d-flex justify-content-between align-items-center mt-2">
-                  <div class="skeleton skeleton-meta-left"></div>
-                  <div class="skeleton skeleton-meta-right"></div>
+                  <div class="wx-skeleton skeleton-meta-left"></div>
+                  <div class="wx-skeleton skeleton-meta-right"></div>
                 </div>
               </div>
             </div>
@@ -79,19 +79,19 @@
           <!-- 横向图文模式骨架 -->
           <div v-else class="card-body p-0 d-flex h-100">
             <div class="article-horizontal-cover flex-shrink-0">
-              <div class="skeleton skeleton-horizontal-cover"></div>
+              <div class="wx-skeleton skeleton-horizontal-cover"></div>
             </div>
             <div class="article-horizontal-content p-3 flex-grow-1 d-flex flex-column">
-              <div class="skeleton skeleton-title-horizontal mb-2"></div>
-              <div class="skeleton skeleton-desc-horizontal mt-auto mb-2"></div>
+              <div class="wx-skeleton skeleton-title-horizontal mb-2"></div>
+              <div class="wx-skeleton skeleton-desc-horizontal mt-auto mb-2"></div>
               <div class="d-flex gap-1 mb-2">
-                <div class="skeleton skeleton-tag"></div>
-                <div class="skeleton skeleton-tag"></div>
-                <div class="skeleton skeleton-tag"></div>
+                <div class="wx-skeleton skeleton-tag"></div>
+                <div class="wx-skeleton skeleton-tag"></div>
+                <div class="wx-skeleton skeleton-tag"></div>
               </div>
               <div class="d-flex justify-content-between mt-auto">
-                <div class="skeleton skeleton-meta-left-horizontal"></div>
-                <div class="skeleton skeleton-meta-right-horizontal"></div>
+                <div class="wx-skeleton skeleton-meta-left-horizontal"></div>
+                <div class="wx-skeleton skeleton-meta-right-horizontal"></div>
               </div>
             </div>
           </div>
@@ -100,19 +100,22 @@
 
       <!-- 分页骨架 -->
       <div class="pagination-container mt-4">
-        <div class="skeleton skeleton-pagination"></div>
+        <div class="wx-skeleton skeleton-pagination"></div>
       </div>
     </div>
 
     <!-- 错误状态 -->
-    <div v-else-if="error" class="card shadow-sm mt-2">
-      <p class="mb-0 fw-normal">{{ errorMsg }}</p>
+    <div v-else-if="error" class="wx-card mt-2">
+      <div class="wx-empty-state">
+        <i class="bi bi-exclamation-circle text-danger"></i>
+        <p>{{ errorMsg }}</p>
+      </div>
     </div>
 
     <!-- 分类页面主体 -->
     <div v-else class="category-main">
       <!-- 分类信息卡片 -->
-      <div class="category-info card shadow-sm mt-2">
+      <div class="category-info wx-card wx-card-hover mt-2">
         <div class="category-info-inner">
           <!-- 分类头像 -->
           <div class="category-info-avatar">
@@ -150,20 +153,22 @@
         <!-- 空状态 -->
         <div
           v-if="articles.length === 0"
-          class="card shadow-sm p-4 text-center col-12"
+          class="wx-card col-12"
         >
-          <i class="bi bi-file-earmark-text text-muted fs-3 mb-2"></i>
-          <p class="mb-0 text-muted">该分类下暂无文章</p>
+          <div class="wx-empty-state">
+            <i class="bi bi-file-earmark-text"></i>
+            <p>该分类下暂无文章</p>
+          </div>
         </div>
 
         <div
           v-for="article in articles"
           :key="article.id"
           :class="[
-            'card',
+            'wx-card wx-card-hover',
             displayMode === 'grid'
-              ? 'article-item-card shadow-sm hover-shadow'
-              : (displayMode === 'horizontal' ? 'article-item-horizontal shadow-sm hover-shadow mt-2' : 'article-item-list shadow-sm hover-shadow mt-2'),
+              ? 'article-item-card'
+              : (displayMode === 'horizontal' ? 'article-item-horizontal mt-2' : 'article-item-list mt-2'),
           ]"
           @click="goToArticle(article.id)"
           style="cursor: pointer"
@@ -220,7 +225,7 @@
             <div class="d-flex align-items-start gap-4">
               <div class="flex-grow-1 min-width-0">
                 <div class="d-flex align-items-center gap-2 mb-2">
-                  <span class="badge bg-secondary-subtle text-secondary text-xs">{{ article?.result?.group?.[0]?.name || "未分类" }}</span>
+                  <span class="wx-tag text-xs">{{ article?.result?.group?.[0]?.name || "未分类" }}</span>
                   <span class="text-xs text-muted">{{ formatTime(article.publish_time) }}</span>
                 </div>
                 <h3 class="article-title-list h5 fw-bold mb-2">
@@ -256,7 +261,7 @@
             <div class="article-horizontal-content flex-grow-1 d-flex flex-column min-width-0">
               <!-- 标签行：分类标签 -->
               <div class="flex-shrink-0 mb-2">
-                <span class="article-horizontal-tag badge bg-primary text-white text-xs">{{ article?.result?.group?.[0]?.name || "未分类" }}</span>
+                <span class="wx-tag article-horizontal-tag text-xs" style="background: var(--bs-primary); color: #fff; border-color: var(--bs-primary);">{{ article?.result?.group?.[0]?.name || "未分类" }}</span>
               </div>
               <!-- 文章标题 -->
               <h3 class="article-title-horizontal fw-bold m-0">
@@ -589,19 +594,11 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* 骨架加载器样式 */
-.skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: loading 1.5s infinite;
-  border-radius: 4px;
-}
-
-/* 骨架加载器各部分尺寸 */
+/* 骨架加载器尺寸（使用全局 wx-skeleton 基础样式） */
 .skeleton-avatar {
   width: 100px;
   height: 100px;
-  border-radius: 8px;
+  border-radius: var(--wx-radius-sm);
 }
 
 .skeleton-category-title {
@@ -678,7 +675,7 @@ onMounted(async () => {
 .skeleton-tag {
   height: 0.7rem;
   width: 3rem;
-  border-radius: 10px;
+  border-radius: var(--wx-radius-sm);
 }
 
 .skeleton-meta-left-horizontal {
@@ -695,19 +692,12 @@ onMounted(async () => {
   height: 2.5rem;
   width: 200px;
   margin: 0 auto;
-  border-radius: 0.375rem;
+  border-radius: var(--wx-radius-sm);
 }
 
 /* 分类信息卡片 */
 .category-info {
-  background: linear-gradient(135deg, #f8f9fa, #ffffff);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
-}
-
-.category-info:hover {
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
-  transform: translateY(-2px);
+  background: linear-gradient(135deg, var(--bs-tertiary-bg), var(--bs-body-bg));
 }
 
 .category-info-inner {
@@ -728,14 +718,14 @@ onMounted(async () => {
   width: 100px;
   height: 100px;
   object-fit: cover;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: all 0.3s ease;
-  border: 3px solid white;
+  box-shadow: var(--wx-shadow-md);
+  transition: var(--wx-transition);
+  border: 3px solid var(--bs-body-bg);
 }
 
 .category-info-avatar-img:hover {
   transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--wx-shadow-lg);
 }
 
 /* 分类信息内容 */
@@ -751,7 +741,7 @@ onMounted(async () => {
   font-weight: 700;
   margin-bottom: 0.75rem !important;
   color: var(--bs-heading-color);
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 /* 分类描述 */
@@ -760,7 +750,7 @@ onMounted(async () => {
   line-height: 1.6;
   margin-bottom: 0 !important;
   color: var(--bs-secondary-color);
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 /* 文章数量标签 */
@@ -768,7 +758,7 @@ onMounted(async () => {
   font-size: 0.8em;
   font-weight: 400;
   opacity: 0.8;
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 .category-title:hover .text-muted {
@@ -817,18 +807,9 @@ onMounted(async () => {
 .article-item-card,
 .article-item-list,
 .article-item-horizontal {
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
   position: relative;
   overflow: hidden;
-  border-radius: 0.75rem;
-}
-
-/* 文章卡片悬停效果 */
-.article-item-card:hover,
-.article-item-list:hover,
-.article-item-horizontal:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 /* 封面容器 */
@@ -837,8 +818,8 @@ onMounted(async () => {
   padding-top: 66.67%;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #f8f9fa, #e9ecef); /* 加载时的背景 */
-  border-radius: 0.75rem 0.75rem 0 0;
+  background: linear-gradient(135deg, var(--bs-tertiary-bg), var(--bs-secondary-bg));
+  border-radius: var(--wx-radius-lg) var(--wx-radius-lg) 0 0;
 }
 
 /* 懒加载图片样式 */
@@ -849,8 +830,8 @@ onMounted(async () => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: all 0.5s ease;
-  border-radius: 0.75rem 0.75rem 0 0;
+  transition: var(--wx-transition);
+  border-radius: var(--wx-radius-lg) var(--wx-radius-lg) 0 0;
 }
 
 /* 内容区域 */
@@ -861,7 +842,7 @@ onMounted(async () => {
 
 /* 图片样式 */
 img {
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
   max-width: 100%;
   height: auto;
 }
@@ -878,8 +859,8 @@ img {
   flex-shrink: 0;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--bs-light), var(--bs-secondary-bg));
-  border-radius: 0.5rem;
+  background: linear-gradient(135deg, var(--bs-tertiary-bg), var(--bs-secondary-bg));
+  border-radius: var(--wx-radius-md);
 }
 
 /* 横向图文模式封面图片 */
@@ -887,8 +868,8 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: all 0.5s ease;
-  border-radius: 0.5rem;
+  transition: var(--wx-transition);
+  border-radius: var(--wx-radius-md);
 }
 
 /* 横向图文模式内容区域 */
@@ -903,7 +884,6 @@ img {
 .article-horizontal-tag {
   font-weight: 500;
   padding: 2px 8px;
-  border-radius: 4px;
 }
 
 /* 横向图文模式标题 */
@@ -912,7 +892,7 @@ img {
   line-height: 1.5;
   font-weight: 700;
   color: var(--bs-body-color);
-  transition: color 0.3s ease;
+  transition: var(--wx-transition);
   margin-bottom: 0.5rem !important;
   white-space: normal;
   display: -webkit-box;
@@ -958,7 +938,7 @@ img {
   align-items: center;
   white-space: nowrap;
   padding-left: 0 !important;
-  transition: color 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 .meta-item-horizontal:hover {
@@ -971,7 +951,7 @@ img {
   line-height: 1;
   vertical-align: middle;
   color: var(--bs-tertiary-color);
-  transition: color 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 .meta-item-horizontal:hover .bi {
@@ -996,19 +976,19 @@ img {
   overflow: hidden;
   text-overflow: ellipsis;
   font-weight: 700;
-  color: #212529;
-  transition: color 0.3s ease;
+  color: var(--bs-heading-color);
+  transition: var(--wx-transition);
   margin-bottom: 0.75rem !important;
 }
 
 .article-item-card:hover .article-title {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 /* 摘要 */
 .article-desc {
   font-size: 0.8rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   line-height: 1.4;
   margin: 0 0 1rem 0;
   display: -webkit-box;
@@ -1030,19 +1010,19 @@ img {
   font-size: clamp(1.15rem, 2vw, 1.4rem);
   line-height: 1.5;
   font-weight: 700;
-  color: #212529;
-  transition: color 0.3s ease;
+  color: var(--bs-heading-color);
+  transition: var(--wx-transition);
   margin-bottom: 0.5rem !important;
 }
 
 .article-item-list:hover .article-title-list {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 /* 列表模式摘要 */
 .article-desc-list {
   font-size: 0.9rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   line-height: 1.6;
   margin: 0 0 0.75rem 0;
   display: -webkit-box;
@@ -1056,7 +1036,7 @@ img {
 /* 元信息 */
 .article-meta {
   font-size: 0.75rem;
-  color: #868e96;
+  color: var(--bs-tertiary-color);
   line-height: 1.3;
   margin-top: auto;
 }
@@ -1073,11 +1053,11 @@ img {
   align-items: center;
   white-space: nowrap;
   padding-left: 0 !important;
-  transition: color 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 .meta-item:hover {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 .meta-item .bi {
@@ -1085,33 +1065,33 @@ img {
   margin-right: 0.3rem;
   line-height: 1;
   vertical-align: middle;
-  color: #9ca3af;
-  transition: color 0.3s ease;
+  color: var(--bs-tertiary-color);
+  transition: var(--wx-transition);
 }
 
 .meta-item:hover .bi {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 /* 列表模式元信息 */
 .article-meta-info {
   font-size: 0.85rem;
   color: var(--bs-tertiary-color);
-  transition: color 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 .article-meta-info .bi {
   font-size: 0.9em;
   color: var(--bs-tertiary-color);
-  transition: color 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 .article-item-list:hover .article-meta-info {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 .article-item-list:hover .article-meta-info .bi {
-  color: var(--bs-secondary);
+  color: var(--bs-primary);
 }
 
 /* 分页样式 */
@@ -1124,9 +1104,9 @@ img {
 }
 
 .pagination {
-  background: #ffffff;
-  border-radius: 1rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  background: var(--bs-body-bg);
+  border-radius: var(--wx-radius-lg);
+  box-shadow: var(--wx-shadow-sm);
   padding: 0.5rem;
   display: flex;
   align-items: center;
@@ -1140,28 +1120,28 @@ img {
 .page-link {
   padding: 0.6rem 1rem;
   border: none;
-  border-radius: 0.75rem;
+  border-radius: var(--wx-radius-md);
   background: transparent;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   font-size: 0.9rem;
   font-weight: 500;
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
   cursor: pointer;
   min-width: 2.5rem;
   text-align: center;
 }
 
 .page-link:hover:not(.disabled) {
-  background: rgba(108, 117, 125, 0.1);
-  color: var(--bs-secondary);
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-primary);
   transform: translateY(-1px);
 }
 
 .page-item.active .page-link {
-  background: linear-gradient(135deg, var(--bs-secondary), var(--bs-dark));
-  color: white;
+  background: var(--wx-gradient-primary);
+  color: #fff;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(108, 117, 125, 0.4);
+  box-shadow: 0 2px 8px rgba(var(--bs-primary-rgb), 0.35);
 }
 
 .page-item.disabled .page-link {
@@ -1181,15 +1161,6 @@ img {
   to {
     opacity: 1;
     filter: blur(0);
-  }
-}
-
-@keyframes loading {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
   }
 }
 
@@ -1335,151 +1306,35 @@ img {
   }
 }
 
-/* 暗黑模式适配 */
+/* 暗黑模式适配（大部分由 Bootstrap CSS 变量 + wx-* 类自动处理） */
 [data-bs-theme=dark] {
-  /* 分类信息卡片 */
+  /* 分类信息卡片渐变背景 */
   .category-info {
     background: linear-gradient(135deg, var(--bs-tertiary-bg), var(--bs-body-bg));
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   }
-  
-  .category-info:hover {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-  }
-  
-  /* 分类头像 */
+
+  /* 分类头像边框 */
   .category-info-avatar-img {
     border-color: var(--bs-secondary-bg);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   }
-  
-  .category-info-avatar-img:hover {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-  }
-  
-  /* 分类标题和描述 */
-  .category-title {
-    color: var(--bs-heading-color);
-  }
-  
-  .category-description {
-    color: var(--bs-secondary-color);
-  }
-  
+
   /* 文章数量标签 */
   .category-title .text-muted {
     opacity: 0.7;
   }
-  
+
   .category-title:hover .text-muted {
     opacity: 1;
     color: var(--bs-secondary);
   }
-  
-  /* 文章卡片 */
-  .article-item-card,
-  .article-item-list {
-    background-color: var(--bs-body-bg);
-    border-color: var(--bs-border-color);
-  }
-  
-  /* 标题 */
-  .article-title {
-    color: var(--bs-heading-color);
-  }
-  
-  /* 摘要 */
-  .article-desc {
-    color: var(--bs-secondary-color);
-  }
-  
-  /* 列表模式标题 */
-  .article-title-list {
-    color: var(--bs-heading-color);
-  }
-  
-  /* 列表模式摘要 */
-  .article-desc-list {
-    color: var(--bs-secondary-color);
-  }
-  
-  /* 元信息 */
-  .article-meta {
-    color: var(--bs-tertiary-color);
-  }
-  
-  .meta-item .bi {
-    color: var(--bs-tertiary-color);
-  }
-  
-  /* 骨架加载器暗黑模式 */
-  .skeleton {
-    background: linear-gradient(90deg, #333 25%, #444 50%, #333 75%);
-    background-size: 200% 100%;
-  }
-  
-  /* 悬停效果 */
-  .article-item-card:hover,
-  .article-item-list:hover,
-  .article-item-horizontal:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  }
-  
-  /* 横向图文模式暗黑模式 */
+
+  /* 横向图文模式封面背景 */
   .article-horizontal-cover {
     background: linear-gradient(135deg, var(--bs-body-bg), var(--bs-secondary-bg));
   }
-  
-  .article-title-horizontal {
-    color: var(--bs-heading-color);
-  }
-  
-  .article-item-horizontal:hover .article-title-horizontal {
-    color: var(--bs-primary);
-  }
-  
-  .article-desc-horizontal {
-    color: var(--bs-secondary-color);
-  }
-  
-  .article-horizontal-meta {
-    color: var(--bs-tertiary-color);
-  }
-  
-  .meta-item-horizontal:hover {
-    color: var(--bs-primary);
-  }
-  
-  .meta-item-horizontal .bi {
-    color: var(--bs-tertiary-color);
-  }
-  
-  .meta-item-horizontal:hover .bi {
-    color: var(--bs-primary);
-  }
-  
+
   .article-horizontal-cover-img.lazy-error {
     background: linear-gradient(135deg, var(--bs-body-bg), var(--bs-secondary-bg));
-  }
-  
-  .article-item-horizontal {
-    background-color: var(--bs-body-bg);
-    border-color: var(--bs-border-color);
-  }
-  
-  /* 分页暗黑模式 */
-  .pagination {
-    background: var(--bs-body-bg);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  }
-  
-  .page-link {
-    color: var(--bs-secondary-color);
-  }
-  
-  .page-link:hover:not(.disabled) {
-    background: rgba(108, 117, 125, 0.2);
-    color: var(--bs-secondary);
   }
 }
 

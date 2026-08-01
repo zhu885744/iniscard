@@ -1,35 +1,37 @@
 <template>
   <div class="users-page-wrapper mt-2">
     <!-- 页面标题 -->
-    <div class="card shadow-sm mb-2">
+    <div class="wx-card mb-2">
       <div class="card-body">
-        <h5 class="card-title mb-1">
-          <i class="bi bi-people me-2"></i>
-          用户列表
-        </h5>
-        <p class="text-muted card-text mb-0">共有 {{ totalCount }} 位用户</p>
+        <div class="wx-page-header mb-0">
+          <h5 class="wx-page-title">
+            <i class="bi bi-people"></i>
+            用户列表
+          </h5>
+          <p class="text-muted mb-0">共有 {{ totalCount }} 位用户</p>
+        </div>
       </div>
     </div>
 
     <!-- 加载状态 -->
     <div v-if="loading" class="row g-3">
       <div v-for="i in 8" :key="i" class="col-6 col-md-4 col-lg-3">
-        <div class="card h-100">
+        <div class="wx-card h-100">
           <div class="card-body text-center">
-            <div class="skeleton skeleton-avatar mx-auto mb-3"></div>
-            <div class="skeleton skeleton-name mx-auto mb-2"></div>
-            <div class="skeleton skeleton-badge mx-auto"></div>
+            <div class="wx-skeleton skeleton-avatar mx-auto mb-3"></div>
+            <div class="wx-skeleton skeleton-name mx-auto mb-2"></div>
+            <div class="wx-skeleton skeleton-badge mx-auto"></div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- 错误状态 -->
-    <div v-else-if="error" class="card">
-      <div class="card-body text-center py-10">
-        <i class="bi bi-exclamation-circle text-danger fs-1"></i>
-        <p class="mt-3 text-muted">{{ error }}</p>
-        <button @click="fetchUsers" class="btn btn-sm btn-outline-secondary">
+    <div v-else-if="error" class="wx-card">
+      <div class="wx-empty-state">
+        <i class="bi bi-exclamation-circle text-danger"></i>
+        <p class="mt-2">{{ error }}</p>
+        <button @click="fetchUsers" class="wx-btn-outline mt-2">
           重试
         </button>
       </div>
@@ -37,39 +39,39 @@
 
     <!-- 用户列表 -->
     <div v-else-if="users.length > 0" class="row g-3">
-      <div 
-        v-for="user in users" 
-        :key="user.id" 
+      <div
+        v-for="user in users"
+        :key="user.id"
         class="col-6 col-md-4 col-lg-3"
       >
-        <div 
-          class="card user-card h-100 shadow-sm hover-shadow transition-all"
+        <div
+          class="wx-card wx-card-hover user-card h-100"
           @click="goToAuthor(user.id)"
           style="cursor: pointer;"
         >
           <div class="card-body text-center">
             <!-- 用户头像 -->
             <div class="avatar-wrapper mb-3">
-              <img 
-                :src="user.avatar || defaultAvatar" 
+              <img
+                :src="user.avatar || defaultAvatar"
                 :alt="user.nickname"
-                class="rounded-circle user-avatar"
+                class="wx-avatar user-avatar"
                 loading="lazy"
                 decoding="async"
                 @error="handleAvatarError"
               >
               <!-- 在线状态 -->
-              <div 
-                class="avatar-status" 
+              <div
+                class="avatar-status"
                 :class="{ 'online': user.login_time && (Date.now() / 1000 - user.login_time < 86400) }"
               ></div>
             </div>
-            
+
             <!-- 用户昵称 -->
             <h5 class="user-nickname mb-1">{{ user.nickname || user.account }}</h5>
-            
+
             <!-- 用户等级 -->
-            <span class="badge text-bg-success mb-2">
+            <span class="wx-tag user-level-badge mb-2">
               Lv.{{ getUserLevel(user) }} {{ getLevelName(user) }}
             </span>
           </div>
@@ -78,10 +80,10 @@
     </div>
 
     <!-- 无数据状态 -->
-    <div v-else class="card">
-      <div class="card-body text-center py-10">
-        <i class="bi bi-people text-muted fs-1"></i>
-        <p class="mt-3 text-muted">暂无用户</p>
+    <div v-else class="wx-card">
+      <div class="wx-empty-state">
+        <i class="bi bi-people"></i>
+        <p>暂无用户</p>
       </div>
     </div>
 
@@ -321,14 +323,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 用户卡片：基于 wx-card，补充专属细节 */
 .user-card {
-  transition: all 0.3s ease;
-  border-radius: 0.75rem;
-}
-
-.user-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
 }
 
 .avatar-wrapper {
@@ -340,8 +337,12 @@ onMounted(() => {
   width: 80px;
   height: 80px;
   object-fit: cover;
-  border: 3px solid var(--bs-white);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--wx-shadow-sm);
+  transition: var(--wx-transition);
+}
+
+.user-card:hover .user-avatar {
+  transform: scale(1.05);
 }
 
 .avatar-status {
@@ -351,8 +352,9 @@ onMounted(() => {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background-color: #ccc;
-  border: 2px solid var(--bs-white);
+  background-color: var(--bs-tertiary-color);
+  border: 2px solid var(--bs-body-bg);
+  transition: var(--wx-transition);
 }
 
 .avatar-status.online {
@@ -368,21 +370,21 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+  transition: var(--wx-transition);
 }
 
-/* 骨架加载器 */
-.skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: loading 1.5s infinite;
-  border-radius: 4px;
+.user-card:hover .user-nickname {
+  color: var(--bs-primary);
 }
 
-@keyframes loading {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+/* 等级徽章：基于 wx-tag，强调成功色 */
+.user-level-badge {
+  background: rgba(var(--bs-success-rgb), 0.12);
+  color: var(--bs-success);
+  border-color: rgba(var(--bs-success-rgb), 0.25);
 }
 
+/* 骨架尺寸（基于 wx-skeleton 动画） */
 .skeleton-avatar {
   width: 80px;
   height: 80px;
@@ -406,33 +408,9 @@ onMounted(() => {
     width: 64px;
     height: 64px;
   }
-  
+
   .user-nickname {
     font-size: 0.9rem;
-  }
-}
-
-/* 暗黑模式 */
-[data-bs-theme=dark] {
-  .user-card {
-    background-color: var(--bs-card-bg);
-    border-color: var(--bs-border-color);
-  }
-  
-  .user-nickname {
-    color: var(--bs-heading-color);
-  }
-  
-  .skeleton {
-    background: linear-gradient(90deg, #333 25%, #444 50%, #333 75%);
-  }
-  
-  .user-avatar {
-    border-color: var(--bs-body-bg);
-  }
-  
-  .avatar-status {
-    border-color: var(--bs-body-bg);
   }
 }
 </style>

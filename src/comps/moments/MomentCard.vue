@@ -357,7 +357,7 @@ defineExpose({ refreshCounts, batchLoadActions })
 
 .wx-moment-inner {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 /* 左侧头像 */
@@ -366,15 +366,22 @@ defineExpose({ refreshCounts, batchLoadActions })
 }
 
 .wx-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 6px;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: var(--wx-radius-sm);
   object-fit: cover;
   display: block;
+  border: 1px solid var(--bs-border-color);
+  transition: var(--wx-transition);
 }
 
 .wx-avatar-link {
   text-decoration: none;
+}
+
+.wx-avatar-link:hover .wx-avatar {
+  transform: scale(1.05);
+  border-color: var(--bs-primary);
 }
 
 /* 右侧内容 */
@@ -386,32 +393,34 @@ defineExpose({ refreshCounts, batchLoadActions })
 
 .wx-nickname {
   display: inline-block;
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 600;
-  color: #576b95;
+  color: var(--bs-primary);
   text-decoration: none;
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
+  transition: var(--wx-transition);
 }
 
 .wx-nickname:hover {
   text-decoration: underline;
+  opacity: 0.85;
 }
 
 .wx-text {
-  font-size: 15px;
+  font-size: 1rem;
   line-height: 1.5;
   color: var(--bs-body-color);
   word-break: break-word;
   white-space: pre-wrap;
-  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
   cursor: pointer;
 }
 
 /* 图片网格 */
 .wx-images {
   display: grid;
-  gap: 4px;
-  margin-bottom: 8px;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
 }
 
 .wx-images.img-grid-1 {
@@ -438,8 +447,15 @@ defineExpose({ refreshCounts, batchLoadActions })
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--wx-radius-sm);
   cursor: pointer;
+  background: var(--bs-tertiary-bg);
+  transition: var(--wx-transition);
+}
+
+.wx-img-wrap:hover {
+  transform: scale(1.02);
+  box-shadow: var(--wx-shadow-sm);
 }
 
 .img-grid-1 .wx-img-wrap {
@@ -452,6 +468,11 @@ defineExpose({ refreshCounts, batchLoadActions })
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: var(--wx-transition);
+}
+
+.wx-img-wrap:hover .wx-img {
+  transform: scale(1.04);
 }
 
 .img-grid-1 .wx-img {
@@ -462,13 +483,12 @@ defineExpose({ refreshCounts, batchLoadActions })
 
 /* 位置 */
 .wx-location {
-  font-size: 12px;
-  color: #576b95;
-  margin-bottom: 6px;
-}
-
-.wx-location i {
-  margin-right: 2px;
+  font-size: 0.8rem;
+  color: var(--bs-primary);
+  margin-bottom: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 /* 元信息 */
@@ -476,44 +496,44 @@ defineExpose({ refreshCounts, batchLoadActions })
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
 }
 
 .wx-meta-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .wx-time {
-  font-size: 12px;
+  font-size: 0.8rem;
   color: var(--bs-secondary-color);
 }
 
 .wx-meta-count {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  font-size: 12px;
-  color: #fa5151;
+  gap: 0.125rem;
+  font-size: 0.8rem;
+  color: var(--bs-danger);
 }
 
 .wx-meta-count i {
-  font-size: 12px;
+  font-size: 0.8rem;
 }
 
 .wx-more-btn {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   border: none;
   background: transparent;
   color: var(--bs-secondary-color);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: var(--wx-radius-sm);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: var(--wx-transition);
 }
 
 .wx-more-wrap {
@@ -523,12 +543,12 @@ defineExpose({ refreshCounts, batchLoadActions })
 }
 
 .wx-more-btn:hover {
-  background: var(--bs-secondary-bg);
+  background: var(--bs-tertiary-bg);
   color: var(--bs-body-color);
 }
 
 .wx-more-btn i {
-  font-size: 14px;
+  font-size: 0.9rem;
 }
 
 /* 操作面板 */
@@ -536,22 +556,23 @@ defineExpose({ refreshCounts, batchLoadActions })
   position: absolute;
   right: 0;
   top: 100%;
-  margin-top: 4px;
-  background: var(--bs-tertiary-bg);
-  border-radius: 6px;
+  margin-top: 0.25rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-md);
   display: flex;
   align-items: center;
-  padding: 4px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  padding: 0.375rem;
+  box-shadow: var(--wx-shadow-lg);
   z-index: 10;
-  animation: slideDown 0.15s ease;
+  animation: wx-slide-down 0.18s ease;
   white-space: nowrap;
 }
 
-@keyframes slideDown {
+@keyframes wx-slide-down {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-0.25rem);
   }
   to {
     opacity: 1;
@@ -562,40 +583,44 @@ defineExpose({ refreshCounts, batchLoadActions })
 .wx-action-item {
   display: flex;
   align-items: center;
-  gap: 4px;
-  background: none;
+  gap: 0.25rem;
+  background: transparent;
   border: none;
   color: var(--bs-body-color);
-  font-size: 13px;
-  padding: 6px 12px;
-  border-radius: 4px;
+  font-size: 0.85rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--wx-radius-sm);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: var(--wx-transition);
   white-space: nowrap;
 }
 
 .wx-action-item:hover {
-  background: var(--bs-secondary-bg);
+  background: var(--bs-tertiary-bg);
 }
 
 .wx-action-item.active {
-  color: #fa5151;
+  color: var(--bs-danger);
 }
 
 .wx-action-item.danger {
   color: var(--bs-danger);
 }
 
+.wx-action-item.danger:hover {
+  background: rgba(var(--bs-danger-rgb), 0.1);
+}
+
 .wx-action-count {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--bs-secondary-color);
 }
 
 .wx-action-divider {
   width: 1px;
-  height: 14px;
+  height: 0.875rem;
   background: var(--bs-border-color);
-  margin: 0 2px;
+  margin: 0 0.125rem;
 }
 
 /* 草稿标签 */
@@ -603,38 +628,32 @@ defineExpose({ refreshCounts, batchLoadActions })
   position: absolute;
   top: 0;
   right: 0;
-  font-size: 11px;
+  font-size: 0.75rem;
   background: var(--bs-warning);
   color: var(--bs-dark);
-  padding: 1px 6px;
-  border-radius: 3px;
-  font-weight: 500;
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--wx-radius-sm);
+  font-weight: 600;
 }
 
 /* 评论区 */
 .wx-comments-section {
-  background: var(--bs-secondary-bg);
-  border-radius: 6px;
-  margin-top: 8px;
-  padding: 8px 12px;
-}
-
-/* 分隔线 */
-.wx-divider {
-  height: 8px;
-  border-bottom: 1px solid var(--bs-border-color-translucent);
-  margin-top: 8px;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-md);
+  margin-top: 0.5rem;
+  padding: 0.75rem;
 }
 
 /* 移动端 */
 @media (max-width: 768px) {
   .wx-avatar {
-    width: 38px;
-    height: 38px;
+    width: 2.375rem;
+    height: 2.375rem;
   }
 
   .wx-text {
-    font-size: 14px;
+    font-size: 0.9rem;
   }
 
   .wx-images.img-grid-1 {
@@ -655,28 +674,7 @@ defineExpose({ refreshCounts, batchLoadActions })
   }
 
   .wx-nickname {
-    font-size: 14px;
+    font-size: 0.9rem;
   }
-}
-
-/* 字体放大 +1px */
-.wx-nickname,
-.wx-text { font-size: 16px; }
-
-.wx-more-btn i { font-size: 15px; }
-
-.wx-action-item { font-size: 14px; }
-
-.wx-location,
-.wx-time,
-.wx-meta-count,
-.wx-meta-count i,
-.wx-action-count { font-size: 13px; }
-
-.wx-draft-tag { font-size: 12px; }
-
-@media (max-width: 768px) {
-  .wx-text,
-  .wx-nickname { font-size: 15px; }
 }
 </style>

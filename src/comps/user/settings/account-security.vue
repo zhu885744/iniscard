@@ -3,7 +3,7 @@
     <!-- 骨架加载 -->
     <div v-if="loading" class="space-y-4">
       <!-- 账号设置骨架 -->
-      <div class="card">
+      <div class="card wx-card">
         <div class="card-body">
           <div class="skeleton skeleton-title"></div>
           <div class="space-y-4 mt-4">
@@ -18,7 +18,7 @@
         </div>
       </div>
       <!-- 重置密码骨架 -->
-      <div class="card">
+      <div class="card wx-card">
         <div class="card-body">
           <div class="skeleton skeleton-title"></div>
           <div class="space-y-4 mt-4">
@@ -33,7 +33,7 @@
         </div>
       </div>
       <!-- 安全提示骨架 -->
-      <div class="card">
+      <div class="card wx-card">
         <div class="card-body">
           <div class="skeleton skeleton-title"></div>
           <div class="space-y-3 mt-4">
@@ -49,7 +49,7 @@
     <div v-else class="row">
       <!-- 修改账号 -->
       <div class="col-md-12">
-        <div class="card mb-4">
+        <div class="card wx-card mb-4">
           <div class="card-body">
             <h6 class="card-title mb-3">账号设置</h6>
             <form @submit.prevent="handleAccountSubmit">
@@ -64,7 +64,7 @@
                   >
                   <button
                     type="button"
-                    class="btn btn-outline-secondary"
+                    class="btn wx-btn-outline"
                     @click="toggleAccountEdit"
                     :disabled="accountLoading"
                   >
@@ -102,7 +102,7 @@
                   </button>
                   <button
                     type="button"
-                    class="btn btn-outline-secondary"
+                    class="btn wx-btn-outline"
                     @click="cancelAccountEdit"
                     :disabled="accountLoading"
                   >
@@ -117,7 +117,7 @@
 
       <!-- 重置密码 -->
       <div class="col-md-12">
-        <div class="card mb-4">
+        <div class="card wx-card mb-4">
           <div class="card-body">
             <h6 class="card-title mb-3">重置密码</h6>
             <form @submit.prevent="handleResetPasswordSubmit">
@@ -147,7 +147,7 @@
                   >
                   <button
                     type="button"
-                    class="btn btn-outline-secondary"
+                    class="btn wx-btn-outline"
                     :disabled="countdown > 0 || sendCodeLoading"
                     @click="sendCode"
                   >
@@ -205,7 +205,7 @@
 
               <button
                 type="submit"
-                class="btn btn-secondary"
+                class="btn wx-btn-gradient"
                 :disabled="resetLoading"
               >
                 <span v-if="resetLoading" class="spinner-border spinner-border-sm me-2"></span>
@@ -218,23 +218,23 @@
     </div>
 
     <!-- 安全提示 -->
-    <div v-if="!loading" class="card">
+    <div v-if="!loading" class="card wx-card">
       <div class="card-body">
         <h6 class="card-title mb-3">安全提示</h6>
-        <ul class="list-group list-group-flush">
-          <li class="list-group-item">
+        <ul class="list-unstyled d-flex flex-column gap-2">
+          <li class="wx-list-item">
             <i class="bi bi-shield-check text-secondary me-2"></i>
             建议使用字母、数字和特殊字符组合的密码
           </li>
-          <li class="list-group-item">
+          <li class="wx-list-item">
             <i class="bi bi-clock-history text-secondary me-2"></i>
             定期更换密码，建议每3个月更换一次
           </li>
-          <li class="list-group-item">
+          <li class="wx-list-item">
             <i class="bi bi-exclamation-triangle text-secondary me-2"></i>
             不要在多个网站使用相同的密码
           </li>
-          <li class="list-group-item">
+          <li class="wx-list-item">
             <i class="bi bi-lock text-secondary me-2"></i>
             不要将密码告诉他人，包括网站客服
           </li>
@@ -638,139 +638,45 @@ onUnmounted(() => {
   width: 100%;
 }
 
-.card {
-  border-radius: 0.5rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-}
-
+/* 表单控件：对齐 wx-form-control 规范 */
 .form-control {
-  border-radius: 0.375rem;
-  transition: all 0.2s ease;
-  padding: 0.625rem 0.75rem;
-  font-size: 0.875rem;
+  border-radius: var(--wx-radius-sm);
+  transition: var(--wx-transition);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border: 1px solid var(--bs-border-color);
 }
 
 .form-control:focus {
-  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
   border-color: var(--bs-primary);
-}
-
-.btn {
-  border-radius: 0.375rem;
-  transition: all 0.2s ease;
-  padding: 0.625rem 1rem;
-  font-size: 0.875rem;
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15);
 }
 
 .form-label {
   font-size: 0.875rem;
   font-weight: 500;
   margin-bottom: 0.375rem;
+  color: var(--bs-body-color);
 }
 
-.list-group-item {
-  border-left: 0;
-  border-right: 0;
-  border-radius: 0 !important;
-  padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-}
-.list-group-item:first-child {
-  border-top: 0;
-}
-.list-group-item:last-child {
-  border-bottom: 0;
-}
-
-/* 骨架统一class，清理内联样式 */
+/* 骨架统一class */
 .skeleton {
-  background: linear-gradient(90deg, var(--bs-tertiary-bg) 25%, rgba(255, 255, 255, 0.1) 50%, var(--bs-tertiary-bg) 75%);
+  background: linear-gradient(90deg, var(--bs-tertiary-bg) 25%, var(--bs-border-color) 50%, var(--bs-tertiary-bg) 75%);
   background-size: 200% 100%;
   animation: skeleton-loading 1.5s ease-in-out infinite;
-  border-radius: 0.25rem;
+  border-radius: var(--wx-radius-sm);
 }
-.skeleton-title {
-  height: 20px;
-  width: 60%;
-}
-.skeleton-label {
-  height: 16px;
-  width: 30%;
-}
-.skeleton-input {
-  height: 40px;
-  width: 100%;
-}
-.skeleton-btn {
-  height: 40px;
-  width: 30%;
-}
-.skeleton-row {
-  height: 40px;
-  width: 100%;
-}
+.skeleton-title { height: 20px; width: 60%; }
+.skeleton-label { height: 16px; width: 30%; }
+.skeleton-input { height: 40px; width: 100%; }
+.skeleton-btn { height: 40px; width: 30%; }
+.skeleton-row { height: 40px; width: 100%; }
 
 @keyframes skeleton-loading {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-
-/* 深色模式 */
-.dark .skeleton {
-  background: linear-gradient(90deg, var(--bs-tertiary-bg) 25%, rgba(255, 255, 255, 0.05) 50%, var(--bs-tertiary-bg) 75%);
-  background-size: 200% 100%;
-}
-.dark .card {
-  background-color: var(--bs-dark);
-  border-color: var(--bs-border-color);
-}
-.dark .card-title {
-  color: var(--bs-light);
-}
-.dark .form-control {
-  background-color: var(--bs-gray-800);
-  border-color: var(--bs-gray-700);
-  color: var(--bs-light);
-}
-.dark .form-control:focus {
-  border-color: var(--bs-primary);
-  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-}
-.dark .form-control:disabled {
-  background-color: var(--bs-gray-800);
-  color: var(--bs-gray-400);
-}
-.dark .form-label {
-  color: var(--bs-gray-300);
-}
-.dark .list-group-item {
-  background-color: transparent;
-  border-color: var(--bs-gray-700);
-  color: var(--bs-gray-300);
-}
-.dark .list-group-item:last-child {
-  border-color: transparent;
-}
-.dark .text-muted {
-  color: var(--bs-gray-400) !important;
-}
-.dark .btn-outline-secondary {
-  border-color: var(--bs-gray-600);
-  color: var(--bs-gray-300);
-}
-.dark .btn-outline-secondary:hover {
-  background-color: var(--bs-gray-700);
-  border-color: var(--bs-gray-500);
-}
-.dark .border {
-  border-color: var(--bs-gray-700) !important;
-}
-.dark .bg-body-secondary {
-  background-color: var(--bs-gray-800) !important;
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 /* 移动端适配 */
@@ -790,14 +696,6 @@ onUnmounted(() => {
   }
   .form-control {
     padding: 0.5rem 0.625rem;
-    font-size: 0.8125rem;
-  }
-  .btn {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.8125rem;
-  }
-  .list-group-item {
-    padding: 0.625rem 0.75rem;
     font-size: 0.8125rem;
   }
 }

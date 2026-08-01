@@ -63,7 +63,7 @@
           </div>
 
           <!-- 搜索内容区域 -->
-          <div class="search-content">
+          <div class="search-content wx-scrollable">
             <!-- 热门搜索 -->
             <div v-if="!loading && !searchQuery && searchHistory.length === 0" class="search-section">
               <div class="section-header">
@@ -707,8 +707,8 @@ defineExpose({ show, hide })
 
 .search-modal-content {
   background: var(--bs-body-bg);
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15), 0 4px 16px rgba(0, 0, 0, 0.08);
+  border-radius: var(--wx-radius-lg);
+  box-shadow: var(--wx-shadow-lg);
   overflow: hidden;
   border: 1px solid var(--bs-border-color);
   display: flex;
@@ -721,7 +721,8 @@ defineExpose({ show, hide })
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 24px;
+  padding: 1rem 1.5rem;
+  background: var(--bs-tertiary-bg);
   border-bottom: 1px solid var(--bs-border-color);
 }
 
@@ -737,23 +738,24 @@ defineExpose({ show, hide })
   height: 32px;
   border-radius: 50%;
   border: none;
-  background: rgba(0, 0, 0, 0.05);
-  color: var(--bs-body-color);
+  background: transparent;
+  color: var(--bs-secondary-color);
   font-size: 1rem;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
 }
 
 .search-modal-close:hover {
-  background: rgba(0, 0, 0, 0.1);
+  background: var(--bs-border-color);
   color: var(--bs-body-color);
+  transform: rotate(90deg);
 }
 
 .search-input-wrapper {
-  padding: 16px 24px;
+  padding: 1rem 1.5rem;
   position: relative;
 }
 
@@ -765,21 +767,27 @@ defineExpose({ show, hide })
 
 .search-icon {
   position: absolute;
-  left: 16px;
+  left: 1rem;
   color: var(--bs-secondary-color);
   font-size: 1rem;
+  pointer-events: none;
+  transition: color var(--wx-transition);
+}
+
+.search-input-group:focus-within .search-icon {
+  color: var(--bs-primary);
 }
 
 .search-input {
   width: 100%;
-  padding: 14px 16px 14px 44px;
-  font-size: 1rem;
+  padding: 0.75rem 2.5rem 0.75rem 2.75rem;
+  font-size: 0.95rem;
   border: 1px solid var(--bs-border-color);
-  border-radius: 12px;
+  border-radius: var(--wx-radius-sm);
   background: var(--bs-tertiary-bg);
   color: var(--bs-body-color);
   outline: none;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
 }
 
 .search-input:focus {
@@ -794,7 +802,7 @@ defineExpose({ show, hide })
 
 .search-clear-btn {
   position: absolute;
-  right: 12px;
+  right: 0.75rem;
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -806,45 +814,49 @@ defineExpose({ show, hide })
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
 }
 
 .search-clear-btn:hover {
   background: var(--bs-secondary-color);
+  color: #fff;
+  transform: rotate(90deg);
 }
 
 .search-scopes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
 }
 
 .search-scope-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 500;
   border: 1px solid var(--bs-border-color);
-  border-radius: 20px;
+  border-radius: var(--wx-radius-sm);
   background: transparent;
   color: var(--bs-secondary-color);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
 }
 
 .search-scope-btn:hover {
   border-color: var(--bs-primary);
   color: var(--bs-primary);
   background: rgba(var(--bs-primary-rgb), 0.05);
+  transform: translateY(-1px);
 }
 
 .search-scope-btn.active {
-  border-color: var(--bs-primary);
-  color: white;
-  background: var(--bs-primary);
+  border-color: transparent;
+  color: #fff;
+  background: var(--wx-gradient-primary);
+  box-shadow: 0 2px 8px rgba(var(--bs-primary-rgb), 0.25);
 }
 
 .search-scope-btn i {
@@ -854,19 +866,19 @@ defineExpose({ show, hide })
 .search-content {
   flex-grow: 1;
   overflow-y: auto;
-  padding: 0 24px;
+  padding: 0 1.5rem;
   max-height: 400px;
 }
 
 .search-section {
-  padding: 8px 0 16px;
+  padding: 0.5rem 0 1rem;
 }
 
 .section-header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 0.375rem;
+  margin-bottom: 0.625rem;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--bs-secondary-color);
@@ -883,9 +895,9 @@ defineExpose({ show, hide })
   background: none;
   border: none;
   cursor: pointer;
-  padding: 2px 8px;
-  border-radius: 4px;
-  transition: all 0.2s;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--wx-radius-sm);
+  transition: var(--wx-transition);
 }
 
 .clear-history-btn:hover {
@@ -896,30 +908,34 @@ defineExpose({ show, hide })
 .search-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .search-tag {
   display: inline-flex;
   align-items: center;
-  padding: 6px 14px;
+  padding: 0.375rem 0.875rem;
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--bs-body-color);
   background: var(--bs-tertiary-bg);
-  border-radius: 20px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-sm);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
   position: relative;
 }
 
 .search-tag:hover {
-  background: var(--bs-primary);
-  color: white;
+  background: var(--wx-gradient-primary);
+  color: #fff;
+  border-color: transparent;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.25);
 }
 
 .tag-remove {
-  margin-left: 6px;
+  margin-left: 0.375rem;
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -931,18 +947,13 @@ defineExpose({ show, hide })
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
   flex-shrink: 0;
-}
-
-.search-tag:hover {
-  background: var(--bs-primary);
-  color: white;
 }
 
 .search-tag:hover .tag-remove {
   background: rgba(0, 0, 0, 0.25);
-  color: white;
+  color: #fff;
 }
 
 .tag-remove:hover {
@@ -950,38 +961,42 @@ defineExpose({ show, hide })
 }
 
 .results-list {
-  padding: 4px 0;
+  padding: 0.25rem 0;
 }
 
 .result-item {
   display: flex;
   align-items: center;
-  padding: 12px 16px;
-  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  border-radius: var(--wx-radius-md);
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: all 0.2s;
-  margin-bottom: 4px;
+  transition: var(--wx-transition);
+  margin-bottom: 0.25rem;
 }
 
 .result-item:hover {
   background: var(--bs-tertiary-bg);
+  border-color: rgba(var(--bs-primary-rgb), 0.3);
+  transform: translateX(4px);
 }
 
 .result-item.selected {
   background: rgba(var(--bs-primary-rgb), 0.1);
+  border-color: rgba(var(--bs-primary-rgb), 0.3);
 }
 
 .result-icon-bar {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--wx-radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-right: 14px;
+  margin-right: 0.875rem;
   font-size: 1.125rem;
-  color: white;
+  color: #fff;
 }
 
 .result-icon-bar-article { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
@@ -999,23 +1014,23 @@ defineExpose({ show, hide })
 .result-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
 }
 
 .result-title {
   font-size: 0.9375rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--bs-body-color);
   line-height: 1.4;
 }
 
 .result-type {
   font-size: 0.6875rem;
-  padding: 2px 8px;
-  border-radius: 10px;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--wx-radius-sm);
   font-weight: 500;
-  color: white;
+  color: #fff;
 }
 
 .result-type-article { background: #3b82f6; }
@@ -1040,14 +1055,16 @@ defineExpose({ show, hide })
 .result-arrow {
   color: var(--bs-secondary-color);
   font-size: 0.875rem;
-  margin-left: 8px;
+  margin-left: 0.5rem;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: var(--wx-transition);
 }
 
 .result-item:hover .result-arrow,
 .result-item.selected .result-arrow {
   opacity: 1;
+  color: var(--bs-primary);
+  transform: translateX(4px);
 }
 
 .highlight,
@@ -1055,14 +1072,14 @@ defineExpose({ show, hide })
   background-color: rgba(250, 204, 21, 0.4);
   color: var(--bs-body-color);
   padding: 1px 3px;
-  border-radius: 3px;
+  border-radius: var(--wx-radius-sm);
 }
 
 .search-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40px 20px;
+  padding: 2.5rem 1.25rem;
 }
 
 .empty-icon {
@@ -1075,51 +1092,54 @@ defineExpose({ show, hide })
   justify-content: center;
   color: var(--bs-secondary-color);
   font-size: 2rem;
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
 }
 
 .empty-title {
   font-size: 1rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--bs-body-color);
-  margin: 0 0 6px;
+  margin: 0 0 0.375rem;
 }
 
 .empty-desc {
   font-size: 0.875rem;
   color: var(--bs-secondary-color);
-  margin: 0 0 16px;
+  margin: 0 0 1rem;
 }
 
 .empty-suggestions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5rem;
   justify-content: center;
 }
 
 .suggest-btn {
-  padding: 6px 16px;
+  padding: 0.375rem 1rem;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--bs-body-color);
-  background: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
+  background: transparent;
   border: 1px solid var(--bs-border-color);
-  border-radius: 20px;
+  border-radius: var(--wx-radius-sm);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
 }
 
 .suggest-btn:hover {
   border-color: var(--bs-primary);
   color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.05);
+  transform: translateY(-2px);
+  box-shadow: var(--wx-shadow-sm);
 }
 
 .search-loading {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40px 20px;
+  padding: 2.5rem 1.25rem;
 }
 
 .loading-spinner {
@@ -1129,7 +1149,7 @@ defineExpose({ show, hide })
   border-top-color: var(--bs-primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
-  margin-bottom: 12px;
+  margin-bottom: 0.75rem;
 }
 
 @keyframes spin {
@@ -1143,7 +1163,8 @@ defineExpose({ show, hide })
 }
 
 .search-footer {
-  padding: 12px 24px 16px;
+  padding: 0.75rem 1.5rem 1rem;
+  background: var(--bs-tertiary-bg);
   border-top: 1px solid var(--bs-border-color);
 }
 
@@ -1151,7 +1172,7 @@ defineExpose({ show, hide })
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .hint {
@@ -1159,18 +1180,19 @@ defineExpose({ show, hide })
   color: var(--bs-secondary-color);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 kbd {
-  background: var(--bs-tertiary-bg);
+  background: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
-  border-radius: 4px;
+  border-radius: var(--wx-radius-sm);
   padding: 2px 6px;
   font-size: 0.6875rem;
   font-family: inherit;
   font-weight: 500;
   color: var(--bs-body-color);
+  box-shadow: var(--wx-shadow-sm);
 }
 
 @media (max-width: 575.98px) {
@@ -1179,11 +1201,11 @@ kbd {
   }
 
   .search-modal-content {
-    border-radius: 12px;
+    border-radius: var(--wx-radius-md);
   }
 
   .search-modal-header {
-    padding: 12px 16px;
+    padding: 0.75rem 1rem;
   }
 
   .search-modal-title {
@@ -1191,21 +1213,21 @@ kbd {
   }
 
   .search-input-wrapper {
-    padding: 12px 16px;
+    padding: 0.75rem 1rem;
   }
 
   .search-content {
-    padding: 0 16px;
+    padding: 0 1rem;
   }
 
   .result-item {
-    padding: 10px 12px;
+    padding: 0.625rem 0.75rem;
   }
 
   .result-icon-bar {
     width: 36px;
     height: 36px;
-    margin-right: 12px;
+    margin-right: 0.75rem;
     font-size: 1rem;
   }
 
@@ -1218,15 +1240,15 @@ kbd {
   }
 
   .search-scope-btn {
-    padding: 6px 10px;
+    padding: 0.375rem 0.625rem;
+  }
+
+  .shortcut-hints {
+    gap: 0.625rem;
   }
 }
 
 [data-bs-theme=dark] {
-  .search-tag:hover {
-    background: var(--bs-primary) !important;
-  }
-
   .highlight,
   .result-content mark {
     background-color: rgba(250, 204, 21, 0.25);

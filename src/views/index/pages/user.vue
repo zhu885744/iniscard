@@ -1,9 +1,9 @@
 <!-- 用户设置页面 -->
 <template>
-  <div class="card mt-2">
+  <div class="card wx-card mt-2">
     <div class="card-header">
       <div class="d-flex justify-content-between align-items-center">
-        <h5 class="card-title mb-0 d-flex align-items-center gap-2 fw-semibold">用户设置</h5>
+        <h5 class="card-title mb-0 d-flex align-items-center gap-2 fw-semibold"><i class="bi bi-gear-fill"></i>用户设置</h5>
       </div>
     </div>
     <div class="card-body">
@@ -109,3 +109,69 @@ onMounted(async () => {
   // 路由守卫已经做了登录校验，这里不需要重复检查
 })
 </script>
+
+<style scoped>
+/* 页面卡片头部 */
+.card-header {
+  background: var(--bs-body-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+  padding: 1rem 1.25rem;
+}
+
+.card-title {
+  font-size: 1.125rem;
+  color: var(--bs-body-color);
+}
+
+.card-title i {
+  color: var(--bs-primary);
+}
+
+/* 导航标签：现代胶囊风格 */
+.user-nav-tabs {
+  border: none;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.user-nav-tabs .nav-item {
+  margin-bottom: 0;
+}
+
+.user-nav-tabs .nav-link {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-sm);
+  padding: 0.5rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--bs-secondary-color);
+  background: var(--bs-body-bg);
+  transition: var(--wx-transition);
+}
+
+.user-nav-tabs .nav-link:hover {
+  border-color: var(--bs-primary);
+  color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.05);
+  transform: translateY(-1px);
+}
+
+.user-nav-tabs .nav-link.active {
+  background: var(--wx-gradient-primary);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.user-nav-tabs .nav-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15);
+}
+
+@media (max-width: 576px) {
+  .user-nav-tabs .nav-link {
+    padding: 0.5rem 0.875rem;
+    font-size: 0.85rem;
+  }
+}
+</style>

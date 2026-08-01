@@ -162,13 +162,14 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
   z-index: 10;
 }
 
 .level-close-btn:hover {
   background: var(--bs-secondary-bg-subtle);
   color: var(--bs-body-color);
+  transform: rotate(90deg);
 }
 
 .level-close-btn i {
@@ -177,7 +178,7 @@ onMounted(() => {
 
 /* 卡片基础样式 */
 .level-card {
-  border-radius: 12px;
+  border-radius: var(--wx-radius-lg);
   padding: 20px;
   position: relative;
   overflow: hidden;
@@ -200,6 +201,7 @@ onMounted(() => {
 .level-my {
   background: linear-gradient(135deg, #f5e6c8 0%, #e8d4a8 50%, #d4b88a 100%);
   color: #5a4a30;
+  box-shadow: var(--wx-shadow-md);
 }
 
 .level-my::before {
@@ -303,6 +305,7 @@ onMounted(() => {
 .level-system {
   background: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
+  box-shadow: var(--wx-shadow-sm);
 }
 
 .level-system .level-card-header {
@@ -316,7 +319,7 @@ onMounted(() => {
   color: var(--bs-secondary-color);
   padding: 4px 10px;
   background: var(--bs-secondary-bg);
-  border-radius: 12px;
+  border-radius: var(--wx-radius-md);
 }
 
 /* 时间轴 */
@@ -359,7 +362,7 @@ onMounted(() => {
   border-radius: 50%;
   background: var(--bs-tertiary-color);
   border: 3px solid var(--bs-tertiary-bg);
-  transition: all 0.3s;
+  transition: var(--wx-transition);
   position: relative;
   z-index: 2;
 }
@@ -393,9 +396,9 @@ onMounted(() => {
   align-items: center;
   gap: 2px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--wx-radius-sm);
   background: var(--bs-secondary-bg);
-  transition: all 0.3s;
+  transition: var(--wx-transition);
   min-width: 60px;
 }
 

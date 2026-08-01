@@ -185,9 +185,9 @@ function showUpdateNotification() {
     // console.log('显示更新通知...')
     toast.success(`
         <div class="d-flex flex-column align-items-start">
-            <h6 class="fw-bold mb-1">主题更新完成！</h6>
+            <h6 class="fw-bold mb-1 d-flex align-items-center gap-2"><i class="bi bi-stars"></i>主题更新完成！</h6>
             <p class="mb-2">刷新页面体验新功能？</p>
-            <button onclick="location.reload()" type="button" class="btn btn-outline-info btn-sm rounded-pill py-0 w-100">刷 新</button>
+            <button onclick="location.reload()" type="button" class="wx-btn-gradient w-100">刷 新</button>
         </div>
     `, {
         autohide: false,

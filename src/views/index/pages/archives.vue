@@ -4,7 +4,7 @@
     <!-- 加载状态：骨架加载器 -->
     <div v-if="loading">
       <!-- 文章内容骨架 -->
-      <main class="card shadow-sm mt-2">
+      <main class="wx-card mt-2">
         <div class="p-3">
           <!-- 文章头部骨架 -->
           <header class="article-header">
@@ -46,7 +46,7 @@
       
       <!-- 评论区骨架 -->
       <section class="article-comment mt-2 mb-8">
-        <div class="card shadow-sm p-3">
+        <div class="wx-card p-3">
           <div class="skeleton skeleton-comment-title mb-3"></div>
           <div class="skeleton skeleton-comment-form mb-4"></div>
           <div v-for="i in 3" :key="`comment-${i}`" class="skeleton skeleton-comment-item mb-3"></div>
@@ -55,14 +55,14 @@
     </div>
 
     <!-- 错误状态 -->
-    <div v-else-if="error" class="article-content-wrap card shadow-sm p-3 mt-2">
+    <div v-else-if="error" class="wx-card p-3 mt-2">
       <p class="mb-0 fw-normal">{{ errorMsg }}</p>
     </div>
 
     <!-- 文章主体 -->
     <div v-else class="article-main">
       <!-- 文章内容区：核心阅读区，重写样式 -->
-      <main class="card shadow-sm mt-2">
+      <main class="wx-card mt-2">
         <div class="p-3">
           <!-- 文章头部：标题+元信息 -->
           <header class="article-header">
@@ -111,11 +111,11 @@
               <i class="bi bi-tag text-primary fs-6"></i>
               <span class="text-muted fs-6">文章标签：</span>
               <div class="d-flex flex-wrap gap-2">
-                <router-link 
-                  v-for="tag in articleInfo.result?.tags || []" 
+                <router-link
+                  v-for="tag in articleInfo.result?.tags || []"
                   :key="tag.id"
                   :to="`/tag/${tag.id}`"
-                  class="text-primary hover:text-primary-emphasis transition-colors text-decoration-none fs-6"
+                  class="wx-tag"
                 >
                   {{ tag.name }}
                 </router-link>
@@ -146,33 +146,33 @@
           <!-- 文章操作按钮：点赞、分享、收藏 -->
           <div class="mt-4 mb-4 d-flex justify-content-center">
             <div class="btn-group gap-2" role="group" aria-label="文章操作">
-              <button 
-                @click="handleLike" 
-                class="btn btn-outline-danger"
-                :class="{ 'btn-danger text-white': isLiked, 'btn-outline-danger': !isLiked }"
+              <button
+                @click="handleLike"
+                class="wx-btn-outline"
+                :style="isLiked ? { background: 'var(--bs-danger)', color: '#fff', borderColor: 'var(--bs-danger)' } : {}"
               >
                 <i :class="isLiked ? 'bi bi-hand-thumbs-up-fill' : 'bi bi-hand-thumbs-up'" class="me-2"></i>
                 <span>{{ likeCount }}</span>
               </button>
-              <button 
-                @click="handleCollect" 
-                class="btn btn-outline-warning"
-                :class="{ 'btn-warning text-white': isCollected, 'btn-outline-warning': !isCollected }"
+              <button
+                @click="handleCollect"
+                class="wx-btn-outline"
+                :style="isCollected ? { background: 'var(--bs-warning)', color: '#fff', borderColor: 'var(--bs-warning)' } : {}"
               >
                 <i :class="isCollected ? 'bi bi-star-fill' : 'bi bi-star'" class="me-2"></i>
                 <span>{{ collectCount }}</span>
               </button>
-              <button 
-                @click="handleShare" 
-                class="btn btn-outline-success"
+              <button
+                @click="handleShare"
+                class="wx-btn-outline"
               >
                 <i class="bi bi-share me-2"></i>
                 <span>{{ shareCount }}</span>
               </button>
-              <button 
-                type="button" 
-                class="btn btn-outline-primary"
-                data-bs-toggle="modal" 
+              <button
+                type="button"
+                class="wx-btn-gradient"
+                data-bs-toggle="modal"
                 data-bs-target="#rewardModal"
                 v-if="rewardEnabled"
               >
@@ -876,15 +876,15 @@ watch(
 /* 文章元信息：弱化样式、统一图标 */
 .article-meta {
   font-size: 0.9rem;
-  color: #6b7280;
+  color: var(--bs-secondary-color);
   flex-wrap: wrap;
   justify-content: center;
   gap: 1.5rem;
   padding: 1rem 0;
-  border-top: 1px solid #e5e7eb;
-  border-bottom: 1px solid #e5e7eb;
+  border-top: 1px solid var(--bs-border-color);
+  border-bottom: 1px solid var(--bs-border-color);
   margin: 1rem 0 2rem;
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 .article-meta .meta-item {
@@ -892,7 +892,7 @@ watch(
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  transition: all 0.3s ease;
+  transition: var(--wx-transition);
 }
 
 .article-meta .meta-item:hover {
@@ -902,8 +902,8 @@ watch(
 
 .article-meta .bi {
   font-size: 1em;
-  color: #9ca3af;
-  transition: all 0.3s ease;
+  color: var(--bs-tertiary-color);
+  transition: var(--wx-transition);
 }
 
 .article-meta .meta-item:hover .bi {
@@ -947,7 +947,7 @@ watch(
   margin-bottom: 0.5rem;
 }
 .article-content :deep(a) {
-  color: #2563eb;
+  color: var(--bs-link-color);
   text-decoration: none;
 }
 .article-content :deep(a:hover) {
@@ -961,12 +961,12 @@ watch(
 }
 .article-content :deep(td),
 .article-content :deep(th) {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--bs-border-color);
   padding: 0.7rem;
   text-align: left;
 }
 .article-content :deep(th) {
-  background-color: #f9fafb;
+  background-color: var(--bs-tertiary-bg);
   font-weight: 600;
 }
 
@@ -988,7 +988,7 @@ watch(
   font-size: 0.65rem;
   padding: 0.15rem 0.4rem !important;
   font-weight: 600;
-  border-radius: 10px;
+  border-radius: var(--wx-radius-sm);
   transition: all 0.3s ease;
 }
 
@@ -1114,17 +1114,17 @@ watch(
 
 /* 版权信息样式 */
 .border.rounded-3 {
-  border: 1px solid #e5e7eb;
-  border-radius: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--wx-radius-lg);
   padding: 1.5rem;
   margin: 2rem 0;
-  background: linear-gradient(135deg, #f8f9fa, #ffffff);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
+  background: var(--bs-tertiary-bg);
+  box-shadow: var(--wx-shadow-sm);
+  transition: var(--wx-transition);
 }
 
 .border.rounded-3:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--wx-shadow-md);
   transform: translateY(-2px);
 }
 

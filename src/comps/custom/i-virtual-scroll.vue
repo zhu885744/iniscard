@@ -1,16 +1,16 @@
 <template>
-  <div 
-    ref="containerRef" 
-    class="virtual-scroll-container" 
+  <div
+    ref="containerRef"
+    class="virtual-scroll-container wx-scrollable"
     @scroll="handleScroll"
     :style="{ height: containerHeight + 'px' }"
   >
-    <div 
-      class="virtual-scroll-content" 
+    <div
+      class="virtual-scroll-content"
       :style="{ height: totalHeight + 'px' }"
     >
-      <div 
-        v-for="item in visibleItems" 
+      <div
+        v-for="item in visibleItems"
         :key="getKey(item)"
         class="virtual-scroll-item"
         :style="{ transform: `translateY(${getItemOffset(item)}px)` }"

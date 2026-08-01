@@ -300,12 +300,18 @@ defineExpose({
   display: flex;
   flex-direction: column;
   border: 1px solid var(--bs-border-color);
-  border-radius: 8px;
+  border-radius: var(--wx-radius-lg);
   overflow: hidden;
   background: var(--bs-body-bg);
   position: relative;
   min-height: 200px;
-  transition: height 0.1s ease;
+  box-shadow: var(--wx-shadow-sm);
+  transition: box-shadow var(--wx-transition), height 0.1s ease;
+}
+
+.md-editor:focus-within {
+  border-color: var(--bs-primary);
+  box-shadow: var(--wx-shadow-md), 0 0 0 3px rgba(var(--bs-primary-rgb), 0.12);
 }
 
 .md-editor--fullscreen {
@@ -317,6 +323,7 @@ defineExpose({
   z-index: 9999;
   border: none;
   border-radius: 0;
+  box-shadow: none;
 }
 
 .md-editor__fullscreen-header {
@@ -337,7 +344,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s;
+  transition: var(--wx-transition);
 }
 
 .md-editor__close-btn:hover {
@@ -375,24 +382,26 @@ defineExpose({
   height: 32px;
   border: none;
   background: transparent;
-  border-radius: 4px;
+  border-radius: var(--wx-radius-sm);
   color: var(--bs-body-color);
   font-size: 14px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
 }
 
 .md-editor__btn:hover {
   background: var(--bs-secondary-bg);
   color: var(--bs-primary);
+  transform: translateY(-1px);
 }
 
 .md-editor__btn:active {
   background: var(--bs-primary);
   color: #fff;
+  transform: translateY(0);
 }
 
 .md-editor__textarea {
@@ -421,7 +430,7 @@ defineExpose({
   justify-content: center;
   color: var(--bs-border-color);
   font-size: 10px;
-  transition: all 0.2s;
+  transition: var(--wx-transition);
 }
 
 .md-editor__resize-handle:hover {
