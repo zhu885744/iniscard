@@ -14,14 +14,20 @@
 
       <!-- 右侧内容 -->
       <div class="wx-content">
-        <!-- 昵称 -->
-        <router-link
-          :to="`/author/${authorId}`"
-          class="wx-nickname"
-        >{{ authorName }}</router-link>
+        <!-- 昵称 + 等级 + 头衔 -->
+        <div class="wx-nickname-row">
+          <router-link
+            :to="`/author/${authorId}`"
+            class="wx-nickname"
+          >{{ authorName }}</router-link>
+          <span v-if="authorLevel" class="badge bg-primary text-white rounded-pill wx-level-badge">Lv.{{ authorLevel }} {{ authorLevelName }}</span>
+          <span v-if="authorTitle" class="badge rounded-pill title-badge wx-title-badge" :class="getTitleColorClass(authorTitle)">
+            <i class="bi bi-person-badge"></i> {{ authorTitle }}
+          </span>
+        </div>
 
         <!-- 动态内容 -->
-        <div class="wx-text" @click="goDetail">{{ moment.content }}</div>
+        <div class="wx-text" @click="goDetail" v-html="renderContent(moment.content)"></div>
 
         <!-- 图片 -->
         <div v-if="imageList.length > 0" class="wx-images" :class="'img-grid-' + getGridType(imageList.length)">
@@ -119,7 +125,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { request } from '@/utils/network'
 import { useCommStore } from '@/store/comm'
-import { toast } from '@/utils/app'
+import { toast, getTitleColorClass } from '@/utils/app'
 import utils from '@/utils/utils'
 import CommentList from './CommentList.vue'
 
@@ -155,6 +161,12 @@ const showComments = ref(true)
 const authorId = computed(() => props.moment.result?.author?.id || props.moment.uid)
 const authorName = computed(() => props.moment.result?.author?.nickname || '匿名用户')
 const authorAvatar = computed(() => props.moment.result?.author?.avatar || 'https://picsum.photos/80/80')
+const authorLevel = computed(() => {
+  const val = props.moment.result?.author?.result?.level?.current?.value
+  return val != null ? val : null
+})
+const authorLevelName = computed(() => props.moment.result?.author?.result?.level?.current?.name || '')
+const authorTitle = computed(() => props.moment.result?.author?.title || '')
 
 const isOwner = computed(() => {
   if (!props.isLogin) return false
@@ -180,6 +192,15 @@ const getGridType = (count) => {
 const formatTime = (timestamp) => {
   if (!timestamp) return ''
   return utils.natureTime(timestamp, 5)
+}
+
+// 渲染动态内容：将 [emoji:url] 转为图片
+const renderContent = (content) => {
+  if (!content) return ''
+  let processed = content
+  processed = processed.replace(/\[emoji:\s*(https?:\/\/[^\]]+|\/[^\]]+)\]/g, '<img src="$1" style="width: 24px; height: 24px; vertical-align: middle; display: inline-block; object-fit: contain;">')
+  processed = processed.replace(/\n/g, '<br>')
+  return processed
 }
 
 const goDetail = () => {
@@ -397,9 +418,44 @@ defineExpose({ refreshCounts, batchLoadActions })
   font-weight: 600;
   color: var(--bs-primary);
   text-decoration: none;
-  margin-bottom: 0.25rem;
   transition: var(--wx-transition);
+  margin-right: 0.5rem;
 }
+
+.wx-nickname-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.wx-level-badge {
+  font-size: 0.75rem !important;
+  padding: 2px 8px !important;
+}
+
+.wx-title-badge {
+  font-size: 0.75rem !important;
+  padding: 2px 8px !important;
+}
+
+/* 头衔颜色 - 修仙体系 */
+.title-badge {
+  color: #fff;
+  font-weight: 500;
+}
+.title-zhangmen { background: linear-gradient(135deg, #f6d365, #fda085) !important; color: #5a3e00 !important; }
+.title-zhanglao { background: #8e44ad !important; }
+.title-hufa { background: #c0392b !important; }
+.title-neimen { background: #2980b9 !important; }
+.title-waimen { background: #16a085 !important; }
+.title-lianqi { background: #27ae60 !important; }
+.title-zhuji { background: #8bc34a !important; color: #1a3d00 !important; }
+.title-jiedan { background: #e67e22 !important; }
+.title-yuanying { background: #6c5ce7 !important; }
+.title-huashen { background: #00b894 !important; }
+.title-default { background: #6c757d !important; }
 
 .wx-nickname:hover {
   text-decoration: underline;

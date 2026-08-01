@@ -273,7 +273,7 @@
                                     </div>
                                     <div class="col">
                                         <button type="submit"
-                                                class="btn auth-submit-btn w-100"
+                                                class="btn auth-switch-btn w-100"
                                                 :disabled="state.item.wait || !isRegisterFormValid">
                                             <span v-if="state.item.wait" class="spinner-border spinner-border-sm me-2"></span>
                                             <i v-else class="bi bi-person-plus me-1"></i>
@@ -416,7 +416,7 @@
                                     </div>
                                     <div class="col">
                                         <button type="submit"
-                                                class="btn auth-submit-btn w-100"
+                                                class="btn auth-switch-btn w-100"
                                                 :disabled="state.item.wait || !isResetFormValid">
                                             <span v-if="state.item.wait" class="spinner-border spinner-border-sm me-2"></span>
                                             <i v-else class="bi bi-shield-lock me-1"></i>
@@ -1592,6 +1592,7 @@ defineExpose({
 })
 </script>
 
+
 <style scoped>
 /* ==========================================
  * 过渡动画
@@ -1667,67 +1668,6 @@ defineExpose({
 
 :deep(.modal-body) {
     padding: 1.5rem;
-}
-
-/* ==========================================
- * 表单元素
- * ========================================== */
-.auth-form-label {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--bs-body-color);
-    margin-bottom: 0.375rem;
-}
-
-.auth-input-group {
-    border-radius: var(--wx-radius-sm);
-    overflow: hidden;
-}
-
-:deep(.auth-input-icon) {
-    background: var(--bs-tertiary-bg);
-    border: 1px solid var(--bs-border-color);
-    border-right: none;
-    color: var(--bs-secondary-color);
-    padding: 0 0.875rem;
-}
-
-:deep(.auth-input-group .form-control) {
-    border-left: none;
-    padding: 0.625rem 0.875rem;
-    font-size: 0.9rem;
-}
-
-:deep(.auth-input-group .form-control:focus) {
-    box-shadow: none;
-    border-color: var(--bs-primary);
-}
-
-:deep(.auth-input-group .form-control:focus + .auth-password-toggle),
-:deep(.auth-input-group .form-control:focus ~ .auth-password-toggle) {
-    border-color: var(--bs-primary);
-}
-
-:deep(.auth-input-icon) {
-    transition: color 0.2s;
-}
-
-:deep(.auth-input-group:focus-within .auth-input-icon) {
-    color: var(--bs-primary);
-}
-
-.auth-password-toggle {
-    background: var(--bs-body-bg);
-    border: 1px solid var(--bs-border-color);
-    border-left: none;
-    color: var(--bs-secondary-color);
-    padding: 0 0.875rem;
-    transition: color 0.2s, background-color 0.2s;
-}
-
-.auth-password-toggle:hover {
-    color: var(--bs-primary);
-    background-color: var(--bs-tertiary-bg);
 }
 
 /* ==========================================
