@@ -1,7 +1,7 @@
 <template>
   <div class="users-page-wrapper mt-2">
     <!-- 页面标题 -->
-    <div class="wx-card mb-2">
+    <div class="card mb-2">
       <div class="card-body">
         <div class="wx-page-header mb-0">
           <h5 class="wx-page-title">
@@ -16,7 +16,7 @@
     <!-- 加载状态 -->
     <div v-if="loading" class="row g-3">
       <div v-for="i in 8" :key="i" class="col-6 col-md-4 col-lg-3">
-        <div class="wx-card h-100">
+        <div class="card h-100">
           <div class="card-body text-center">
             <div class="wx-skeleton skeleton-avatar mx-auto mb-3"></div>
             <div class="wx-skeleton skeleton-name mx-auto mb-2"></div>
@@ -27,7 +27,7 @@
     </div>
 
     <!-- 错误状态 -->
-    <div v-else-if="error" class="wx-card">
+    <div v-else-if="error" class="card">
       <div class="wx-empty-state">
         <i class="bi bi-exclamation-circle text-danger"></i>
         <p class="mt-2">{{ error }}</p>
@@ -45,21 +45,21 @@
         class="col-6 col-md-4 col-lg-3"
       >
         <div
-          class="wx-card wx-card-hover user-card h-100"
+          class="card wx-card-hover user-card h-100"
           @click="goToAuthor(user.id)"
           style="cursor: pointer;"
         >
           <div class="card-body text-center">
             <!-- 用户头像 -->
             <div class="avatar-wrapper mb-3">
-              <img
+              <i-avatar-frame
                 :src="user.avatar || defaultAvatar"
+                :frame="user.json?.frame || ''"
                 :alt="user.nickname"
-                class="wx-avatar user-avatar"
-                loading="lazy"
-                decoding="async"
-                @error="handleAvatarError"
-              >
+                size="64px"
+                :frame-scale="1.6"
+              />
+              
               <!-- 在线状态 -->
               <div
                 class="avatar-status"
@@ -122,6 +122,7 @@ import { ref, computed, onMounted, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { request } from '@/utils/network'
 import defaultAvatar from '@/assets/img/avatar.png'
+import iAvatarFrame from '@/comps/custom/i-avatar-frame.vue'
 import { cache } from '@/utils/network'
 import { useCommStore } from '@/store/comm'
 import { usePageTitle } from '@/utils/app'
@@ -333,15 +334,7 @@ onMounted(() => {
   display: inline-block;
 }
 
-.user-avatar {
-  width: 80px;
-  height: 80px;
-  object-fit: cover;
-  box-shadow: var(--wx-shadow-sm);
-  transition: var(--wx-transition);
-}
-
-.user-card:hover .user-avatar {
+.user-card:hover .avatar-wrapper {
   transform: scale(1.05);
 }
 
@@ -404,11 +397,6 @@ onMounted(() => {
 
 /* 响应式设计 */
 @media (max-width: 768px) {
-  .user-avatar {
-    width: 64px;
-    height: 64px;
-  }
-
   .user-nickname {
     font-size: 0.9rem;
   }

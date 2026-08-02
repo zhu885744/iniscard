@@ -29,10 +29,13 @@
           <!-- 顶部：头像 + 基本信息 -->
           <div class="profile-header">
             <div class="profile-avatar">
-              <img
+              <i-avatar-frame
                 :src="userInfo.avatar || defaultAvatar"
+                :frame="userInfo.json?.frame || ''"
                 :alt="userInfo.nickname || '用户头像'"
-                @error="handleAvatarError"
+                size="100px"
+                :frame-scale="1.5"
+                :rounded="false"
               />
               <div
                 v-if="isOnline"
@@ -305,7 +308,12 @@
               :class="{ 'border-top': index > 0 }"
               @click="goToUser(item.uid)"
             >
-              <img :src="item.result?.follower?.avatar || defaultAvatar" class="social-avatar" />
+              <i-avatar-frame
+                :src="item.result?.follower?.avatar || defaultAvatar"
+                :frame="item.result?.follower?.json?.frame || ''"
+                size="48px"
+                class="social-avatar"
+              />
               <div class="social-main">
                 <div class="social-name">{{ item.result?.follower?.nickname || '未知用户' }}</div>
                 <div v-if="item.result?.follower?.description" class="social-desc">
@@ -354,7 +362,12 @@
               :class="{ 'border-top': index > 0 }"
               @click="goToUser(item.follow_uid)"
             >
-              <img :src="item.result?.followee?.avatar || defaultAvatar" class="social-avatar" />
+              <i-avatar-frame
+                :src="item.result?.followee?.avatar || defaultAvatar"
+                :frame="item.result?.followee?.json?.frame || ''"
+                size="48px"
+                class="social-avatar"
+              />
               <div class="social-main">
                 <div class="social-name">{{ item.result?.followee?.nickname || '未知用户' }}</div>
                 <div v-if="item.result?.followee?.description" class="social-desc">
@@ -613,6 +626,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { request, cache } from '@/utils/network'
 import LevelDisplay from '@/comps/custom/LevelDisplay.vue'
+import iAvatarFrame from '@/comps/custom/i-avatar-frame.vue'
 import { useCommStore } from '@/store/comm'
 import { usePageTitle, toast, getTitleColorClass } from '@/utils/app'
 import utils from '@/utils/utils'
@@ -1396,15 +1410,6 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
-.profile-avatar img {
-  width: 120px;
-  height: 120px;
-  border-radius: 0.75rem;
-  object-fit: cover;
-  border: 3px solid var(--bs-body-bg);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
 .avatar-online-dot {
   position: absolute;
   bottom: 1px;
@@ -1894,12 +1899,7 @@ onMounted(() => {
 }
 
 .social-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  object-fit: cover;
   flex-shrink: 0;
-  background-color: var(--bs-secondary-bg);
 }
 
 .social-main {
@@ -1964,11 +1964,6 @@ onMounted(() => {
     flex-direction: column;
     align-items: center;
     text-align: center;
-  }
-
-  .profile-avatar img {
-    width: 100px;
-    height: 100px;
   }
 
   .profile-name-row {

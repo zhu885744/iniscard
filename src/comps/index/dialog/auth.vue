@@ -55,7 +55,6 @@
                                                class="form-control"
                                                id="loginPasswordInput"
                                                v-model="state.struct.password"
-                                               @keyup.enter="method.login()"
                                                placeholder="请输入密码"
                                                required
                                                autocomplete="current-password"
@@ -1086,6 +1085,8 @@ const method = {
 
     // 登录方法
     async login() {
+        // 防并发重复提交
+        if (state.item.wait) return
         // 手动触发验证
         validateAccount(state.struct.account)
         validatePassword(state.struct.password)
@@ -1211,6 +1212,8 @@ const method = {
 
     // 注册方法
     async register() {
+        // 防并发重复提交
+        if (state.item.wait) return
         // 手动触发验证
         validateNickname(state.struct.nickname)
         validateAccount(state.struct.account)
@@ -1256,6 +1259,8 @@ const method = {
 
     // 重置密码方法
     async reset() {
+        // 防并发重复提交
+        if (state.item.wait) return
         // 手动触发验证
         validateSocial(state.struct.social)
         validateCode(state.struct.code)

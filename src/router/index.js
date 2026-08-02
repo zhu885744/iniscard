@@ -46,50 +46,25 @@ const routes = [
     path: '/index',
     redirect: '/'
   },
+  {
+    path: '/moments',
+    redirect: '/'
+  },
 
   // ========== 核心页面路由 ==========
   {
     path: '/',
-    name: '首页',
+    name: '动态',
     component: () => import('@/views/index/pages/index.vue'),
-    meta: { title: '首页', requiresAuth: false, keepAlive: true }
+    meta: { title: '动态', requiresAuth: false, keepAlive: true }
   },
-  // ========== 用户相关路由 ==========
-  {
-    path: '/messages',
-    name: '消息中心',
-    component: () => import('@/views/index/pages/messages.vue'),
-    meta: { title: '消息中心', requiresAuth: true }
-  },
-  {
-    path: '/user',
-    name: '用户设置',
-    component: () => import('@/views/index/pages/user.vue'),
-    meta: { title: '用户设置', requiresAuth: true }
-  },
-  {
-    path: '/author/:id',
-    name: '用户主页',
-    component: () => import('@/views/index/pages/author.vue'),
-    meta: { title: '用户主页', requiresAuth: false },
-    props: true
-  },
-  {
-    path: '/users',
-    name: '用户列表',
-    component: () => import('@/views/index/pages/users.vue'),
-    meta: { title: '用户列表', requiresAuth: false }
-  },
-
-  // ========== 附件管理路由 ==========
-  {
-    path: '/attachments',
-    name: '附件管理',
-    component: () => import('@/views/index/pages/attachments.vue'),
-    meta: { title: '附件管理', requiresAuth: true }
-  },
-
   // ========== 文章相关路由 ==========
+  {
+    path: '/blog',
+    name: '文章',
+    component: () => import('@/views/index/pages/blog.vue'),
+    meta: { title: '文章', requiresAuth: false }
+  },
   {
     path: '/archives/:id',
     name: '文章详情',
@@ -104,20 +79,6 @@ const routes = [
     meta: { title: '撰写文章', requiresAuth: true },
     props: true
   },
-  {
-    path: '/moments',
-    name: '动态',
-    component: () => import('@/views/index/pages/moments.vue'),
-    meta: { title: '动态', requiresAuth: false }
-  },
-  {
-    path: '/moments/:id',
-    name: '动态详情',
-    component: () => import('@/views/index/pages/moments.vue'),
-    meta: { title: '动态详情', requiresAuth: false },
-    props: true
-  },
-
   // ========== 分类相关路由 ==========
   {
     path: '/category/:id',
@@ -126,7 +87,6 @@ const routes = [
     meta: { title: '分类页面', requiresAuth: false },
     props: true
   },
-
   // ========== 标签相关路由 ==========
   {
     path: '/tags',
@@ -157,6 +117,14 @@ const routes = [
     meta: { title: '友链', requiresAuth: false },
     props: { pageKey: 'links' }
   },
+  // ========== 动态详情路由（必须在独立页 /:key 之前，避免路径冲突） ==========
+  {
+    path: '/moments/:id',
+    name: '动态详情',
+    component: () => import('@/views/index/pages/index.vue'),
+    meta: { title: '动态详情', requiresAuth: false },
+    props: true
+  },
   {
     path: '/:key',
     name: '独立页面',
@@ -168,7 +136,39 @@ const routes = [
       next(currentKey ? undefined : '/404')
     }
   },
-
+  // ========== 用户相关路由 ==========
+  {
+    path: '/messages',
+    name: '消息中心',
+    component: () => import('@/views/index/pages/messages.vue'),
+    meta: { title: '消息中心', requiresAuth: true }
+  },
+  {
+    path: '/user',
+    name: '用户设置',
+    component: () => import('@/views/index/pages/user.vue'),
+    meta: { title: '用户设置', requiresAuth: true }
+  },
+  {
+    path: '/author/:id',
+    name: '用户主页',
+    component: () => import('@/views/index/pages/author.vue'),
+    meta: { title: '用户主页', requiresAuth: false },
+    props: true
+  },
+  {
+    path: '/users',
+    name: '用户列表',
+    component: () => import('@/views/index/pages/users.vue'),
+    meta: { title: '用户列表', requiresAuth: false }
+  },
+  // ========== 附件管理路由 ==========
+  {
+    path: '/attachments',
+    name: '附件管理',
+    component: () => import('@/views/index/pages/attachments.vue'),
+    meta: { title: '附件管理', requiresAuth: true }
+  },
   // ========== 主题功能路由 ==========
   {
     path: '/functions',
@@ -176,7 +176,6 @@ const routes = [
     component: () => import('@/views/index/pages/functions.vue'),
     meta: { title: '主题设置', requiresAuth: true, isAdmin: true }
   },
-
   // ========== 404兜底路由（必须放在最后） ==========
   {
     path: '/:pathMatch(.*)*',

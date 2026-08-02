@@ -33,17 +33,17 @@
       <!-- PC端导航内容 -->
       <div class="collapse navbar-collapse d-none d-lg-flex" id="navbarSupportedContent">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          <!-- 首页 -->
+          <!-- 动态 -->
           <li class="nav-item">
-            <router-link class="nav-link" aria-current="page" to="/" active-class="active" exact-active-class="active">
-              首页
+            <router-link class="nav-link" to="/" active-class="active" exact-active-class="active">
+              动态
             </router-link>
           </li>
 
-          <!-- 动态 -->
+          <!-- 首页 -->
           <li class="nav-item">
-            <router-link class="nav-link" to="/moments" active-class="active" exact-active-class="active">
-              动态
+            <router-link class="nav-link" aria-current="page" to="/blog" active-class="active" exact-active-class="active">
+              文章
             </router-link>
           </li>
 
@@ -232,7 +232,7 @@
             exact-active-class="active"
             @click="closeSidebar"
           >
-            首页
+            动态
           </router-link>
         </li>
 
@@ -240,12 +240,12 @@
         <li class="nav-item mb-2">
           <router-link 
             class="nav-link" 
-            to="/moments" 
+            to="/blog" 
             active-class="active" 
             exact-active-class="active"
             @click="closeSidebar"
           >
-            动态
+            文章
           </router-link>
         </li>
 

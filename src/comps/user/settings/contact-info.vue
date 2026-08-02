@@ -674,15 +674,20 @@ const updateWebsite = async () => {
 
   websiteLoading.value = true
   try {
+    // 合并既有 json，只更新 website（避免覆盖 frame 等其他字段）
+    const currentJson = (userInfo.json && typeof userInfo.json === 'object') ? { ...userInfo.json } : {}
+    const mergedJson = {
+      ...currentJson,
+      website: {
+        name: websiteForm.name || '',
+        url: websiteForm.url || ''
+      }
+    }
+
     // 构造请求数据
     const requestData = {
       id: userInfo.id,
-      json: {
-        website: {
-          name: websiteForm.name || '',
-          url: websiteForm.url || ''
-        }
-      }
+      json: mergedJson
     }
 
     // 发送请求到 /api/users/update 接口

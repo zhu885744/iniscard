@@ -632,7 +632,7 @@
               </span>
               <span class="meta-item d-flex align-items-center">
                 <i class="bi bi-calendar-fill me-2"></i>
-                {{ format(pageInfo.publish || Date.now() / 1000) }}
+                {{ format(pageInfo.publish_time || Date.now() / 1000) }}
               </span>
               <span class="meta-item d-flex align-items-center">
                 <i class="bi bi-chat-fill me-2"></i>

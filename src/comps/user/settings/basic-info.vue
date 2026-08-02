@@ -101,13 +101,15 @@
         <div class="card wx-card">
           <div class="card-body text-center">
             <h6 class="card-title mb-3">头像设置</h6>
-            <div class="avatar-upload-container mb-4">
+            <div class="avatar-upload-container mb-3">
               <div class="avatar-preview">
-                <img 
-                  :src="formData.avatar || defaultAvatar" 
+                <i-avatar-frame
+                  :src="formData.avatar || defaultAvatar"
+                  :frame="formData.frame"
                   :alt="formData.nickname || '用户头像'"
-                  class="rounded-circle avatar-image"
-                >
+                  size="100px"
+                  :frame-scale="1.5"
+                />
               </div>
             </div>
             <div class="d-flex flex-column gap-2 mb-3">
@@ -145,6 +147,36 @@
                   :disabled="!customAvatarUrl.trim()"
                 >
                   应用
+                </button>
+              </div>
+            </div>
+
+            <!-- 头像框选择 -->
+            <div class="default-avatars mb-3">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="text-muted small"><i class="bi bi-puzzle me-1"></i>头像框</span>
+                <button
+                  v-if="formData.frame"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary px-2 py-0"
+                  @click="formData.frame = ''"
+                  style="font-size: 0.75rem;"
+                >
+                  <i class="bi bi-x-circle me-1"></i>移除
+                </button>
+              </div>
+              <div class="default-avatars-grid frame-grid">
+                <button
+                  v-for="(url, idx) in PRESET_FRAMES"
+                  :key="idx"
+                  type="button"
+                  class="default-avatar-item frame-item"
+                  :class="{ 'is-selected': formData.frame === url }"
+                  @click="formData.frame = formData.frame === url ? '' : url"
+                  :title="`头像框 ${idx + 1}`"
+                >
+                  <img :src="url" :alt="`头像框 ${idx + 1}`" class="default-avatar-img">
+                  <i v-if="formData.frame === url" class="bi bi-check-circle-fill default-avatar-check"></i>
                 </button>
               </div>
             </div>
@@ -348,6 +380,7 @@ import { request, checkFileType } from '@/utils/network'
 import { toast, getSync, getTitleColorClass } from '@/utils/app'
 import { useCommStore } from '@/store/comm'
 import defaultAvatar from '@/assets/img/avatar.png'
+import iAvatarFrame from '@/comps/custom/i-avatar-frame.vue'
 import Cropper from 'cropperjs'
 import 'cropperjs/dist/cropper.css'
 
@@ -357,6 +390,29 @@ const DEFAULT_AVATARS = [
   'https://img.zhuxu.asia/tx/3.png',
   'https://img.zhuxu.asia/tx/4.png',
   'https://img.zhuxu.asia/tx/5.png'
+]
+
+const PRESET_FRAMES = [
+  'https://img.zhuxu.asia/txk/1.gif',
+  'https://img.zhuxu.asia/txk/2.png',
+  'https://img.zhuxu.asia/txk/3.gif',
+  'https://img.zhuxu.asia/txk/4.png',
+  'https://img.zhuxu.asia/txk/5.gif',
+  'https://img.zhuxu.asia/txk/6.png',
+  'https://img.zhuxu.asia/txk/7.gif',
+  'https://img.zhuxu.asia/txk/8.png',
+  'https://img.zhuxu.asia/txk/9.gif',
+  'https://img.zhuxu.asia/txk/10.png',
+  'https://img.zhuxu.asia/txk/11.gif',
+  'https://img.zhuxu.asia/txk/12.png',
+  'https://img.zhuxu.asia/txk/13.gif',
+  'https://img.zhuxu.asia/txk/14.png',
+  'https://img.zhuxu.asia/txk/15.gif',
+  'https://img.zhuxu.asia/txk/16.png',
+  'https://img.zhuxu.asia/txk/17.gif',
+  'https://img.zhuxu.asia/txk/18.png',
+  'https://img.zhuxu.asia/txk/19.gif',
+  'https://img.zhuxu.asia/txk/20.png'
 ]
 
 const PRESET_TITLES = [
@@ -392,7 +448,8 @@ const formData = reactive({
   gender: 0,
   description: '',
   avatar: '',
-  title: ''
+  title: '',
+  frame: ''
 })
 
 const userContact = reactive({
@@ -601,13 +658,22 @@ const updateBasicInfo = async () => {
       2: 'girl',
       0: ''
     }
+
+    // 合并既有 json，只更新 frame（避免覆盖 website 等其他字段）
+    const loginUser = store.getLogin?.user || {}
+    const currentJson = (loginUser.json && typeof loginUser.json === 'object') ? { ...loginUser.json } : {}
+    const mergedJson = {
+      ...currentJson,
+      frame: formData.frame || ''
+    }
     
     const payload = {
       id: formData.id,
       nickname: formData.nickname,
       description: formData.description,
       avatar: formData.avatar,
-      title: formData.title
+      title: formData.title,
+      json: mergedJson
     }
     
     // 只有选择了性别才传递gender字段
@@ -673,6 +739,7 @@ const fetchUserInfo = () => {
       formData.description = userInfo.description || ''
       formData.avatar = userInfo.avatar || ''
       formData.title = userInfo.title || ''
+      formData.frame = userInfo.json?.frame || ''
       Object.assign(originalData, { ...formData })
       userContact.phone = userInfo.phone || ''
       userContact.email = userInfo.email || ''
@@ -699,15 +766,6 @@ watch(
 </script>
 
 <style scoped>
-.avatar-image {
-  width: 120px;
-  height: 120px;
-  object-fit: cover;
-  border: 3px solid var(--bs-border-color);
-  border-radius: 50%;
-  transition: var(--wx-transition);
-}
-
 /* 默认头像选择网格 */
 .default-avatars-grid {
   display: grid;
@@ -760,11 +818,6 @@ watch(
   line-height: 1;
 }
 
-.avatar-image:hover {
-  transform: scale(1.05);
-  box-shadow: var(--wx-shadow-md);
-}
-
 .form-control {
   border-radius: var(--wx-radius-sm);
   transition: var(--wx-transition);
@@ -787,7 +840,9 @@ watch(
   color: var(--bs-body-color);
 }
 
-/* 预设头衔选择 */
+.default-avatars-grid.frame-grid {
+  grid-template-columns: repeat(5, 1fr);
+}
 .preset-titles {
   display: flex;
   flex-wrap: wrap;
@@ -834,11 +889,6 @@ watch(
 }
 
 @media (max-width: 768px) {
-  .avatar-image {
-    width: 80px;
-    height: 80px;
-  }
-
   .card-body {
     padding: 1rem;
   }

@@ -103,7 +103,7 @@
                     <span v-else>{{ item.rank }}</span>
                   </div>
                   <div class="rank-avatar">
-                    <img :src="item.avatar || '/default-avatar.png'" :alt="item.nickname" />
+                    <i-avatar-frame :src="item.avatar || '/default-avatar.png'" :frame="item.json?.frame || ''" size="44px" :frame-scale="1.2" />
                   </div>
                   <div class="rank-info">
                     <span class="rank-name">{{ item.nickname || '匿名用户' }}</span>
@@ -134,6 +134,7 @@
 import { reactive, onUnmounted } from 'vue'
 import { request } from '@/utils/network'
 import { toast } from '@/utils/app'
+import iAvatarFrame from '@/comps/custom/i-avatar-frame.vue'
 
 const timeRangeOptions = [
   { key: 'today', label: '今日' },
@@ -643,18 +644,7 @@ defineExpose({ show, hide })
 }
 
 .rank-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  overflow: hidden;
   flex-shrink: 0;
-  border: 2px solid var(--bs-border-color);
-}
-
-.rank-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .rank-info {

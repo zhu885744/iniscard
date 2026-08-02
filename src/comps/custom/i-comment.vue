@@ -101,12 +101,14 @@
           <hr v-if="index > 0" class="my-3 border-top border-secondary-subtle" />
           <div class="d-flex">
             <!-- 头像 -->
-            <img 
+            <i-avatar-frame 
               :src="item.avatar || fallbackAvatar" 
-              class="avatar rounded-circle me-3" 
+              :frame="item.frame"
               :alt="item.nickname || '用户头像'"
-              style="width: 40px; height: 40px; object-fit: cover; flex-shrink: 0;"
-            >
+              size="40px"
+              :frame-scale="1.5"
+              class="me-3"
+            />
             
             <div class="flex-grow-1">
               <!-- 昵称和徽章 -->
@@ -206,12 +208,14 @@
                     :key="reply.id || rIndex"
                   >
                     <div class="d-flex">
-                      <img 
+                      <i-avatar-frame 
                         :src="reply.avatar || fallbackAvatar" 
-                        class="avatar rounded-circle me-2" 
+                        :frame="reply.frame"
                         :alt="reply.nickname || '用户头像'"
-                        style="width: 32px; height: 32px; object-fit: cover; flex-shrink: 0;"
-                      >
+                        size="32px"
+                        :frame-scale="1.5"
+                        class="me-2 rounded"
+                      />
                       
                       <div class="flex-grow-1">
                         <!-- 回复昵称和徽章 -->
@@ -422,6 +426,7 @@ import { useCommStore } from '@/store/comm'
 import { request, uploadImage } from '@/utils/network'
 import { toast } from '@/utils/app'
 import iEmojiPicker from './i-emoji-picker.vue'
+import iAvatarFrame from './i-avatar-frame.vue'
 import { validateComment, checkRateLimit as checkRateLimitUtil, setRateLimit, getTitleColorClass } from '@/utils/app'
 import utils from '@/utils/utils'
 import { STORAGE_KEYS } from '@/constants'
@@ -765,6 +770,7 @@ const processedCommentList = computed(() => {
       level: getLevelValue(reply),
       levelName: getLevelName(reply),
       title: getTitle(reply),
+      frame: reply.result?.author?.json?.frame || reply.author?.json?.frame || '',
       time: formatTime(reply.create_time || reply.time || reply.update_time),
       content: processContent(reply.content || '', true),
       isAuthor: isArticleAuthor(authorId) || reply.result?.author?.result?.isAuthor || reply.result?.author?.isAuthor || reply.author?.result?.isAuthor || reply.isAuthor || false,
@@ -783,6 +789,7 @@ const processedCommentList = computed(() => {
       level: getLevelValue(item),
       levelName: getLevelName(item),
       title: getTitle(item),
+      frame: item.result?.author?.json?.frame || item.author?.json?.frame || '',
       time: formatTime(item.create_time || item.time || item.update_time),
       content: processContent(item.content || ''),
       isAuthor: isArticleAuthor(authorId) || item.result?.author?.result?.isAuthor || item.result?.author?.isAuthor || item.author?.result?.isAuthor || item.isAuthor || false,

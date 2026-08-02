@@ -4,10 +4,13 @@
       <!-- 左侧头像 -->
       <div class="wx-avatar-wrap">
         <router-link :to="`/author/${authorId}`" class="wx-avatar-link">
-          <img
+          <i-avatar-frame
             :src="authorAvatar"
-            class="wx-avatar"
+            :frame="authorFrame"
             :alt="authorName"
+            size="2.625rem"
+            :frame-scale="1.6"
+            :rounded="false"
           />
         </router-link>
       </div>
@@ -20,6 +23,9 @@
             :to="`/author/${authorId}`"
             class="wx-nickname"
           >{{ authorName }}</router-link>
+          <span v-if="Number(moment.top) === 1" class="badge text-bg-warning wx-top-badge">
+            <i class="bi bi-pin-angle-fill"></i> 置顶
+          </span>
           <span v-if="authorLevel" class="badge bg-primary text-white rounded-pill wx-level-badge">Lv.{{ authorLevel }} {{ authorLevelName }}</span>
           <span v-if="authorTitle" class="badge rounded-pill title-badge wx-title-badge" :class="getTitleColorClass(authorTitle)">
             <i class="bi bi-person-badge"></i> {{ authorTitle }}
@@ -46,10 +52,13 @@
           <i class="bi bi-geo-alt"></i>{{ moment.location }}
         </div>
 
-        <!-- 时间 + 点赞数 + 更多按钮 -->
+        <!-- 时间 + 浏览量 + 点赞数 + 更多按钮 -->
         <div class="wx-meta">
           <div class="wx-meta-info">
             <span class="wx-time">{{ formatTime(moment.create_time) }}</span>
+            <span class="wx-meta-count wx-meta-views">
+              <i class="bi bi-eye"></i>{{ Number(moment.views) || 0 }}
+            </span>
             <span v-if="likeCount > 0" class="wx-meta-count">
               <i class="bi bi-heart-fill"></i>{{ likeCount }}
             </span>
@@ -98,6 +107,25 @@
                   <span>删除</span>
                 </button>
               </template>
+              <template v-if="isAdmin">
+                <div class="wx-action-divider"></div>
+                <button
+                  v-if="Number(moment.top) === 1"
+                  class="wx-action-item"
+                  @click="handleSetTop(0)"
+                >
+                  <i class="bi bi-pin-angle"></i>
+                  <span>取消置顶</span>
+                </button>
+                <button
+                  v-else
+                  class="wx-action-item"
+                  @click="handleSetTop(1)"
+                >
+                  <i class="bi bi-pin-angle-fill"></i>
+                  <span>置顶</span>
+                </button>
+              </template>
             </div>
           </div>
         </div>
@@ -128,6 +156,7 @@ import { useCommStore } from '@/store/comm'
 import { toast, getTitleColorClass } from '@/utils/app'
 import utils from '@/utils/utils'
 import CommentList from './CommentList.vue'
+import iAvatarFrame from '@/comps/custom/i-avatar-frame.vue'
 
 const props = defineProps({
   moment: {
@@ -144,7 +173,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['edit', 'delete', 'toggleComments', 'commentAdded'])
+const emit = defineEmits(['edit', 'delete', 'toggleComments', 'commentAdded', 'setTop'])
 
 const router = useRouter()
 const store = useCommStore()
@@ -167,11 +196,21 @@ const authorLevel = computed(() => {
 })
 const authorLevelName = computed(() => props.moment.result?.author?.result?.level?.current?.name || '')
 const authorTitle = computed(() => props.moment.result?.author?.title || '')
+const authorFrame = computed(() => props.moment.result?.author?.json?.frame || '')
 
 const isOwner = computed(() => {
   if (!props.isLogin) return false
   const user = store.login?.user
   return user && String(user.id) === String(authorId.value)
+})
+
+const isAdmin = computed(() => {
+  if (!props.isLogin) return false
+  const user = store.login?.user
+  if (!user) return false
+  if (user?.result?.auth?.all) return true
+  const groups = user?.result?.auth?.group?.list || user?.group?.list || []
+  return groups.some(group => group.key === 'admin')
 })
 
 const imageList = computed(() => {
@@ -237,9 +276,7 @@ const handleDelete = async () => {
   if (!confirm('确定要删除这条动态吗？')) return
 
   try {
-    const res = await request.delete('/api/moments/remove', {
-      data: { ids: String(props.moment.id) }
-    })
+    const res = await request.delete('/api/moments/remove', { ids: String(props.moment.id) })
     if (res.code === 200) {
       toast.success('删除成功')
       emit('delete', props.moment.id)
@@ -249,6 +286,32 @@ const handleDelete = async () => {
   } catch (err) {
     console.error('删除失败:', err)
     toast.error('删除失败')
+  }
+}
+
+const handleSetTop = async (topValue) => {
+  showActionPanel.value = false
+  if (!isAdmin.value) {
+    toast.error('仅管理员可操作置顶')
+    return
+  }
+  const actionText = topValue === 1 ? '置顶' : '取消置顶'
+  if (!confirm(`确定要${actionText}这条动态吗？`)) return
+
+  try {
+    const res = await request.put('/api/moments/set_top', {
+      ids: String(props.moment.id),
+      top: topValue
+    })
+    if (res.code === 200) {
+      toast.success(`${actionText}成功`)
+      emit('setTop', { id: props.moment.id, top: topValue })
+    } else {
+      toast.error(res.msg || `${actionText}失败`)
+    }
+  } catch (err) {
+    console.error(`${actionText}失败:`, err)
+    toast.error(`${actionText}失败`)
   }
 }
 
@@ -386,23 +449,13 @@ defineExpose({ refreshCounts, batchLoadActions })
   flex-shrink: 0;
 }
 
-.wx-avatar {
-  width: 2.625rem;
-  height: 2.625rem;
-  border-radius: var(--wx-radius-sm);
-  object-fit: cover;
-  display: block;
-  border: 1px solid var(--bs-border-color);
-  transition: var(--wx-transition);
-}
-
 .wx-avatar-link {
+  display: inline-block;
   text-decoration: none;
 }
 
-.wx-avatar-link:hover .wx-avatar {
+.wx-avatar-link:hover {
   transform: scale(1.05);
-  border-color: var(--bs-primary);
 }
 
 /* 右侧内容 */
@@ -438,6 +491,17 @@ defineExpose({ refreshCounts, batchLoadActions })
 .wx-title-badge {
   font-size: 0.75rem !important;
   padding: 2px 8px !important;
+}
+
+.wx-top-badge {
+  font-size: 0.7rem !important;
+  padding: 2px 8px !important;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(255, 193, 7, 0.4);
+}
+
+.wx-top-badge .bi {
+  margin-right: 2px;
 }
 
 /* 头衔颜色 - 修仙体系 */
@@ -505,7 +569,6 @@ defineExpose({ refreshCounts, batchLoadActions })
   overflow: hidden;
   border-radius: var(--wx-radius-sm);
   cursor: pointer;
-  background: var(--bs-tertiary-bg);
   transition: var(--wx-transition);
 }
 
@@ -572,6 +635,14 @@ defineExpose({ refreshCounts, batchLoadActions })
   gap: 0.125rem;
   font-size: 0.8rem;
   color: var(--bs-danger);
+}
+
+.wx-meta-count.wx-meta-views {
+  color: var(--bs-secondary-color);
+}
+
+.wx-meta-count.wx-meta-views i {
+  color: var(--bs-secondary-color);
 }
 
 .wx-meta-count i {
@@ -703,11 +774,6 @@ defineExpose({ refreshCounts, batchLoadActions })
 
 /* 移动端 */
 @media (max-width: 768px) {
-  .wx-avatar {
-    width: 2.375rem;
-    height: 2.375rem;
-  }
-
   .wx-text {
     font-size: 0.9rem;
   }
